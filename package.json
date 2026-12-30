@@ -1,6 +1,6 @@
 {
 	"name": "nexed",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"private": true,
 	"description": "Live-page WYSIWYG and schema-driven frontmatter editor replacing Nuxt Studio's client app",
 	"homepage": "https://github.com/kekkon-nexus/nexed#readme",

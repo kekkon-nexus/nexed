@@ -17,7 +17,7 @@
     },
     "packages/core": {
       "name": "@nexed/core",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "prosemirror-commands": "catalog:",
         "prosemirror-history": "catalog:",
@@ -29,7 +29,7 @@
     },
     "packages/studio": {
       "name": "@nexed/studio",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@floating-ui/dom": "catalog:",
         "@nexed/core": "workspace:*",

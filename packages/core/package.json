@@ -1,6 +1,6 @@
 {
 	"name": "@nexed/core",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Core host bridge, schema parser, Comark/ProseMirror mapper, and GitHub publisher for nexed",
 	"keywords": [
 		"comark",

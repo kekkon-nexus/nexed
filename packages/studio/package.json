@@ -1,6 +1,6 @@
 {
 	"name": "@nexed/studio",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Vue 3 <nuxt-studio> client app replacement with live-page WYSIWYG and schema-driven frontmatter sidebar",
 	"keywords": [
 		"custom-element",
