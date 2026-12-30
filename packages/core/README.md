@@ -7,6 +7,9 @@
 
 Core host bridge, JSON Schema parser, Comark/ProseMirror mapper, draft store, and GitHub publisher for [nexed](https://github.com/kekkon-nexus/nexed).
 
+> [!CAUTION]
+> This package is still in early development and unstable. Expect breaking changes before `1.0.0`.
+
 ## Install
 
 ```sh

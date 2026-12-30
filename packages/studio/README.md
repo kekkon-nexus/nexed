@@ -7,6 +7,9 @@
 
 Vue 3 `<nuxt-studio>` custom element for [nexed](https://github.com/kekkon-nexus/nexed): live-page ProseMirror WYSIWYG and a schema-driven YAML/frontmatter sidebar.
 
+> [!CAUTION]
+> This package is still in early development and unstable. Expect breaking changes before `1.0.0`.
+
 ## Install
 
 ```sh

@@ -1,12 +1,14 @@
 # nexed
 
 [![@nexed/studio][studio-npm-img]][studio-npm-url]
-[![@nexed/core][core-npm-img]][core-npm-url]
 [![Node.js][node-img]][node-url]
 [![CI][ci-img]][ci-url]
 [![License][license-img]](./LICENSE)
 
 A drop-in replacement for Nuxt Studio's client app (`<nuxt-studio>`). Not a fork.
+
+> [!CAUTION]
+> This package is still in early development and unstable. Expect breaking changes before `1.0.0`.
 
 - Live-page inline WYSIWYG editing with ProseMirror (directly on rendered blocks, not in the sidebar)
 - Schema-driven YAML and frontmatter sidebar read from `content.config.ts` collections, including `property(...).editor({...})` metadata
@@ -123,8 +125,6 @@ bun run pack:tgz:all
 
 [studio-npm-img]: https://img.shields.io/npm/v/@nexed/studio?label=%40nexed%2Fstudio
 [studio-npm-url]: https://npmx.dev/package/@nexed/studio
-[core-npm-img]: https://img.shields.io/npm/v/@nexed/core?label=%40nexed%2Fcore
-[core-npm-url]: https://npmx.dev/package/@nexed/core
 [node-img]: https://img.shields.io/node/v/@nexed/studio
 [node-url]: https://nodejs.org/
 [ci-img]: https://github.com/kekkon-nexus/nexed/actions/workflows/ci.yaml/badge.svg
