@@ -10,6 +10,8 @@ import {
 } from "reka-ui";
 import { computed, useId } from "vue";
 
+import IconPicker from "@/components/IconPicker.vue";
+
 const props = defineProps<{
 	field: SchemaField;
 }>();
@@ -320,6 +322,14 @@ function formatDateValue(value: unknown): string {
 				:required="field.required"
 				:value="formatDateValue(model)"
 				@input="onTextInput"
+			/>
+			<IconPicker
+				v-else-if="field.kind === 'icon'"
+				:id="inputId"
+				:required="field.required"
+				:icon-libraries="field.editor?.iconLibraries"
+				:model-value="typeof model === 'string' ? model : ''"
+				@update:model-value="model = $event"
 			/>
 			<input
 				v-else

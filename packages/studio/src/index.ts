@@ -13,4 +13,9 @@ export function registerNexedStudio(tagName = "nuxt-studio"): void {
 
 registerNexedStudio();
 
+export {
+	clearCustomIconCollections,
+	registerIconCollection,
+	type IconifyJsonLike,
+} from "@/icon-registry";
 export { default as NexedStudio } from "@/NexedStudio.ce.vue";
