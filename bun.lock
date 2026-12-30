@@ -32,7 +32,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@floating-ui/dom": "catalog:",
-        "@nexed/core": "workspace:",
+        "@nexed/core": "workspace:*",
         "prosemirror-commands": "catalog:",
         "prosemirror-history": "catalog:",
         "prosemirror-keymap": "catalog:",
