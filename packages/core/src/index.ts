@@ -33,6 +33,14 @@ export {
 	type StudioUser,
 } from "@/host";
 export {
+	comarkChildrenToProseMirrorDoc,
+	comarkSchema,
+	isMarkActive,
+	proseMirrorDocToComarkChildren,
+	updateComarkBlockFromProseMirror,
+	type ComarkMarkName,
+} from "@/prosemirror";
+export {
 	publishToGitHub,
 	type PublishFile,
 	type PublishOptions,
