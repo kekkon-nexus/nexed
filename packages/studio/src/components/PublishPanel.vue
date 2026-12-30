@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { DraftEntry } from "@nexed/core";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
-defineProps<{
+const props = defineProps<{
 	dev: boolean;
 	pending: DraftEntry[];
 	publishing: boolean;
@@ -17,6 +17,20 @@ const emit = defineEmits<{
 }>();
 
 const commitMessage = ref("content: update site content");
+
+const safeCommitUrl = computed<string>(() => {
+	if (!props.lastCommitUrl) {
+		return "";
+	}
+	try {
+		const parsed = new URL(props.lastCommitUrl);
+		return parsed.protocol === "https:" || parsed.protocol === "http:"
+			? parsed.href
+			: "";
+	} catch {
+		return "";
+	}
+});
 
 function onSubmit(): void {
 	const msg = commitMessage.value.trim();
@@ -103,15 +117,15 @@ function onSubmit(): void {
 				{{ error }}
 			</p>
 			<p
-				v-if="lastCommitUrl"
+				v-if="safeCommitUrl"
 				class="nx-success"
 			>
 				Published:
 				<a
-					:href="lastCommitUrl"
+					:href="safeCommitUrl"
 					target="_blank"
-					rel="noreferrer"
-					>{{ lastCommitUrl }}</a
+					rel="noopener noreferrer"
+					>{{ safeCommitUrl }}</a
 				>
 			</p>
 		</template>

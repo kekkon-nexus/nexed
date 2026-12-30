@@ -21,7 +21,7 @@ import {
 	ToolbarToggleGroup,
 	ToolbarToggleItem,
 } from "reka-ui";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 
 import DocumentTree from "@/components/DocumentTree.vue";
 import PublishPanel from "@/components/PublishPanel.vue";
@@ -40,16 +40,16 @@ const colorMode = ref<"light" | "dark">(host.ui.colorMode);
 const ready = ref(false);
 const toolbarRef = ref<HTMLElement | undefined>();
 
-const documents = ref<DatabaseItem[]>([]);
+const documents = shallowRef<DatabaseItem[]>([]);
 const selectedFsPath = ref<string | undefined>();
-const selectedDoc = ref<DatabaseItem | undefined>();
-const pending = ref<DraftEntry[]>([]);
+const selectedDoc = shallowRef<DatabaseItem | undefined>();
+const pending = shallowRef<DraftEntry[]>([]);
 
 const publishing = ref(false);
 const publishError = ref<string | undefined>();
 const lastCommitUrl = ref<string | undefined>();
 
-const tree = computed(() =>
+const tree = computed<TreeNodeData[]>(() =>
 	buildDocumentTree(documents.value, draftStore.getStatuses()),
 );
 
