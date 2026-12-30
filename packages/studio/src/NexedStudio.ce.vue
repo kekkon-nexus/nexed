@@ -206,7 +206,50 @@ const unsubscribeDrafts = draftStore.subscribe(() => {
 	pending.value = draftStore.listPending();
 });
 
+const HOST_SIDEBAR_STYLES = `
+body[data-studio-active] {
+	transition: margin-inline-start 0.2s ease;
+}
+body[data-studio-active][data-expand-sidebar="true"] {
+	margin-inline-start: 27.5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+	body[data-studio-active] {
+		transition: none;
+	}
+}
+`;
+
+let hostSidebarSheet: CSSStyleSheet | undefined;
+
+function attachHostSidebarStyles(): void {
+	if (
+		typeof CSSStyleSheet !== "undefined" &&
+		"adoptedStyleSheets" in document
+	) {
+		if (!hostSidebarSheet) {
+			hostSidebarSheet = new CSSStyleSheet();
+			hostSidebarSheet.replaceSync(HOST_SIDEBAR_STYLES);
+		}
+		if (!document.adoptedStyleSheets.includes(hostSidebarSheet)) {
+			document.adoptedStyleSheets = [
+				...document.adoptedStyleSheets,
+				hostSidebarSheet,
+			];
+		}
+	}
+}
+
+function detachHostSidebarStyles(): void {
+	if (hostSidebarSheet && "adoptedStyleSheets" in document) {
+		document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+			(sheet) => sheet !== hostSidebarSheet,
+		);
+	}
+}
+
 onMounted(() => {
+	attachHostSidebarStyles();
 	host.ui.activateStudio();
 
 	host.on.colorModeChange((mode) => {
@@ -257,6 +300,7 @@ onUnmounted(() => {
 	clearTimeout(updateTimer);
 	unsubscribeDrafts();
 	host.ui.deactivateStudio();
+	detachHostSidebarStyles();
 });
 </script>
 
