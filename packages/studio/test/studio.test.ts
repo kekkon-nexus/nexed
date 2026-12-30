@@ -2,6 +2,8 @@ import type { DatabaseItem, StudioHost } from "@nexed/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { nextTick } from "vue";
 
+import { clearCustomIconCollections, registerIconCollection } from "@/index";
+
 function createMockHost(): {
 	host: StudioHost;
 	triggerMounted: () => void;
@@ -26,7 +28,11 @@ function createMockHost(): {
 	const expandSidebar = vi.fn();
 
 	const host: StudioHost = {
-		meta: { dev: false, defaultLocale: "en" },
+		meta: {
+			dev: false,
+			defaultLocale: "en",
+			editor: { iconLibraries: ["lucide", "custom"] },
+		},
 		on: {
 			routeChange: () => {},
 			mounted: (fn) => {
@@ -114,6 +120,12 @@ function createMockHost(): {
 										editor: { input: "textarea", label: "Description" },
 									},
 								},
+								icon: {
+									type: "string",
+									$content: {
+										editor: { input: "icon", label: "Icon" },
+									},
+								},
 							},
 							required: ["title"],
 						},
@@ -144,13 +156,13 @@ describe("<nuxt-studio> custom element", () => {
 	afterEach(() => {
 		document.body.innerHTML = "";
 		delete globalThis.useStudioHost;
+		clearCustomIconCollections();
 	});
 
 	it("registers <nuxt-studio>, expands sidebar, and renders schema fields", async () => {
 		const { host, triggerMounted, expandSidebar } = createMockHost();
 		globalThis.useStudioHost = () => host;
 
-		await import("@/index");
 		expect(customElements.get("nuxt-studio")).toBeDefined();
 
 		const el = document.createElement("nuxt-studio");
@@ -169,5 +181,40 @@ describe("<nuxt-studio> custom element", () => {
 		expect(expandSidebar).toHaveBeenCalledTimes(1);
 		const inputs = el.shadowRoot?.querySelectorAll("input, textarea");
 		expect(inputs?.length).toBeGreaterThanOrEqual(2);
+	});
+
+	it("renders Shadow DOM icon picker combobox driven by host iconLibraries and @iconify-json collections", async () => {
+		registerIconCollection("custom", {
+			prefix: "custom",
+			icons: { "spark-bolt": {}, "star-badge": {} },
+		});
+		const { host, triggerMounted } = createMockHost();
+		globalThis.useStudioHost = () => host;
+
+		const el = document.createElement("nuxt-studio");
+		document.body.append(el);
+		await nextTick();
+
+		triggerMounted();
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		await nextTick();
+
+		el.shadowRoot?.querySelector<HTMLButtonElement>(".nx-fab")?.click();
+		await nextTick();
+
+		const trigger = el.shadowRoot?.querySelector<HTMLButtonElement>(
+			".nx-combobox-trigger",
+		);
+		expect(trigger).not.toBeNull();
+		trigger?.click();
+		await nextTick();
+
+		const items = [
+			...(el.shadowRoot?.querySelectorAll(".nx-combobox-item") ?? []),
+		].map((node) => node.textContent.trim());
+		expect(items).toContain("lucide:rocket");
+		expect(items).toContain("custom:spark-bolt");
+		// Rendered inside Shadow DOM, not portaled to document.body
+		expect(document.body.querySelector(".nx-combobox-content")).toBeNull();
 	});
 });

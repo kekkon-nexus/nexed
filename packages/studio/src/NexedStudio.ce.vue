@@ -971,6 +971,73 @@ onUnmounted(() => {
 	gap: 0.25rem;
 }
 
+.nx-combobox {
+	position: relative;
+}
+
+.nx-combobox-anchor {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.nx-combobox-input {
+	flex: 1;
+}
+
+.nx-combobox-trigger {
+	flex-shrink: 0;
+}
+
+.nx-combobox-content {
+	margin-block-start: 0.25rem;
+	border: 1px solid var(--_nx-border);
+	border-radius: 0.375rem;
+	background: var(--_nx-bg);
+	box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.16);
+	overflow: hidden;
+}
+
+.nx-combobox-viewport {
+	max-block-size: 12rem;
+	overflow-y: auto;
+	padding: 0.25rem;
+}
+
+.nx-combobox-label {
+	padding-block: 0.25rem;
+	padding-inline: 0.5rem;
+	color: var(--_nx-fg-muted);
+	font-size: 0.6875rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.nx-combobox-item {
+	padding-block: 0.3125rem;
+	padding-inline: 0.5rem;
+	border-radius: 0.25rem;
+	font-family: ui-monospace, SFMono-Regular, monospace;
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+
+.nx-combobox-item[data-highlighted] {
+	background: var(--_nx-bg-subtle);
+}
+
+.nx-combobox-item[data-state="checked"] {
+	color: var(--_nx-accent);
+	font-weight: 600;
+}
+
+.nx-combobox-empty {
+	padding: 0.5rem;
+	color: var(--_nx-fg-muted);
+	font-size: 0.75rem;
+}
+
 .nx-toolbar-sep {
 	inline-size: 0;
 	block-size: 1rem;
