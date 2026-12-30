@@ -16,7 +16,11 @@ Vue 3 `<nuxt-studio>` custom element for [nexed](https://github.com/kekkon-nexus
 npm install @nexed/studio # or pnpm, yarn, bun, etc.
 ```
 
-Requires Vue `>=3.5`, `nuxt-studio`, and `@nuxt/content`.
+Requires:
+
+- Node.js `>=24.14`
+- Vue `>=3.5`
+- `nuxt-studio` and `@nuxt/content`
 
 ## Setup
 

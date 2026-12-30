@@ -30,7 +30,11 @@ A drop-in replacement for Nuxt Studio's client app (`<nuxt-studio>`). Not a fork
 npm install @nexed/studio # or pnpm, yarn, bun, etc.
 ```
 
-Tested against `nuxt-studio` `1.8.2` and `@nuxt/content` `3.17.1`. Requires Vue `>=3.5` and Node `>=24.14`.
+Requires:
+
+- Node.js `>=24.14`
+- Vue `>=3.5`
+- `nuxt-studio` (tested against `1.8.2`) and `@nuxt/content` (tested against `3.17.1`)
 
 ## Setup
 
