@@ -526,7 +526,7 @@ onUnmounted(() => {
 	padding-block: 0.5rem;
 	padding-inline: 0.875rem;
 	border: 1px solid var(--_nx-border);
-	border-radius: 9999px;
+	border-radius: calc(infinity * 1px);
 	background: var(--_nx-bg);
 	color: var(--_nx-fg);
 	font: inherit;
@@ -543,7 +543,7 @@ onUnmounted(() => {
 	min-inline-size: 1.125rem;
 	block-size: 1.125rem;
 	padding-inline: 0.3125rem;
-	border-radius: 9999px;
+	border-radius: calc(infinity * 1px);
 	background: var(--_nx-accent);
 	color: var(--_nx-accent-fg);
 	font-size: 0.6875rem;
@@ -691,7 +691,7 @@ onUnmounted(() => {
 	block-size: 1.25rem;
 	padding: 0.125rem;
 	border: 1px solid var(--_nx-border);
-	border-radius: 9999px;
+	border-radius: calc(infinity * 1px);
 	background: var(--_nx-bg-subtle);
 	cursor: pointer;
 }
@@ -705,7 +705,7 @@ onUnmounted(() => {
 	display: block;
 	inline-size: 0.875rem;
 	block-size: 0.875rem;
-	border-radius: 9999px;
+	border-radius: calc(infinity * 1px);
 	background: var(--_nx-bg);
 	box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
 	transition: transform 0.12s ease;
@@ -812,7 +812,7 @@ onUnmounted(() => {
 	margin-inline-start: auto;
 	inline-size: 0.5rem;
 	block-size: 0.5rem;
-	border-radius: 9999px;
+	border-radius: calc(infinity * 1px);
 	background: var(--_nx-accent);
 }
 
