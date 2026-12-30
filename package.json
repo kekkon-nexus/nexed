@@ -37,7 +37,9 @@
 		"check:vize": "bun --cwd packages/studio vize lint -c ../../vite.config.ts 'src/**/*.vue'",
 		"check:tsrs": "tsrs --emitDeclarationOnly -p packages/core/tsconfig.json && tsrs --runExternalCode --noEmit -p packages/studio/tsconfig.json",
 		"test": "vp test run",
-		"build": "vpr --recursive build"
+		"build": "vpr --recursive build",
+		"pack:tgz:all": "bun run --filter '*' --parallel pack:tgz",
+		"bump": "bun run scripts/bump.ts"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "catalog:",

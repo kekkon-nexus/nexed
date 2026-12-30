@@ -24,7 +24,8 @@
 	"scripts": {
 		"build": "vp pack",
 		"prepack": "bun run build && bun ../../scripts/publish-config.ts",
-		"postpack": "bun ../../scripts/publish-config.ts restore"
+		"postpack": "bun ../../scripts/publish-config.ts restore",
+		"pack:tgz": "bun pm pack --destination ../.."
 	},
 	"dependencies": {
 		"@floating-ui/dom": "catalog:",
