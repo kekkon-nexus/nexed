@@ -59,7 +59,9 @@ function onItemSelect(node: DocumentTreeNode): void {
 				'is-selected':
 					item.value.type === 'file' && selectedFsPath === item.value.fsPath,
 			}"
-			:style="{ paddingInlineStart: `${(item.level - 1) * 14 + 8}px` }"
+			:style="{
+				paddingInlineStart: `${(item.level - 1) * 0.875 + 0.5}rem`,
+			}"
 			@select="onItemSelect(item.value)"
 		>
 			<span

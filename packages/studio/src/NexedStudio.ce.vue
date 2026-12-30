@@ -488,6 +488,7 @@ onUnmounted(() => {
 </template>
 
 <style>
+/* Scoped Shadow DOM CSS with rem units is used instead of Tailwind v4 because @property does not register inside Shadow DOM, while rem intentionally scales with the host root font-size. */
 :host {
 	display: block;
 	--_nx-bg: var(--nx-bg, light-dark(#ffffff, #18181b));
@@ -505,7 +506,7 @@ onUnmounted(() => {
 	accent-color: var(--_nx-accent);
 	scrollbar-color: var(--_nx-border) transparent;
 	font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-	font-size: 13px;
+	font-size: 0.8125rem;
 	color: var(--_nx-fg);
 }
 
@@ -515,23 +516,23 @@ onUnmounted(() => {
 
 .nx-fab {
 	position: fixed;
-	inset-block-end: 16px;
-	inset-inline-start: 16px;
+	inset-block-end: 1rem;
+	inset-inline-start: 1rem;
 	z-index: 2147483000;
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	min-block-size: 36px;
-	padding-block: 8px;
-	padding-inline: 14px;
+	gap: 0.375rem;
+	min-block-size: 2.25rem;
+	padding-block: 0.5rem;
+	padding-inline: 0.875rem;
 	border: 1px solid var(--_nx-border);
-	border-radius: 999px;
+	border-radius: 9999px;
 	background: var(--_nx-bg);
 	color: var(--_nx-fg);
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
-	box-shadow: 0 4px 16px rgb(0 0 0 / 0.16);
+	box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.16);
 }
 
 .nx-fab-badge,
@@ -539,13 +540,13 @@ onUnmounted(() => {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-inline-size: 18px;
-	block-size: 18px;
-	padding-inline: 5px;
-	border-radius: 999px;
+	min-inline-size: 1.125rem;
+	block-size: 1.125rem;
+	padding-inline: 0.3125rem;
+	border-radius: 9999px;
 	background: var(--_nx-accent);
 	color: var(--_nx-accent-fg);
-	font-size: 11px;
+	font-size: 0.6875rem;
 	font-weight: 600;
 }
 
@@ -553,34 +554,34 @@ onUnmounted(() => {
 	position: fixed;
 	inset-block: 0;
 	inset-inline-start: 0;
-	inline-size: 440px;
+	inline-size: 27.5rem;
 	max-inline-size: 100vw;
 	z-index: 2147483000;
 	display: flex;
 	flex-direction: column;
 	background: var(--_nx-bg);
 	border-inline-end: 1px solid var(--_nx-border);
-	box-shadow: 4px 0 24px rgb(0 0 0 / 0.12);
+	box-shadow: 0.25rem 0 1.5rem rgb(0 0 0 / 0.12);
 }
 
 .nx-header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding-block: 10px;
-	padding-inline: 12px;
+	padding-block: 0.625rem;
+	padding-inline: 0.75rem;
 	border-block-end: 1px solid var(--_nx-border);
 }
 
 .nx-brand {
 	font-weight: 700;
-	font-size: 14px;
+	font-size: 0.875rem;
 	letter-spacing: -0.01em;
 }
 
 .nx-header-actions {
 	display: flex;
-	gap: 6px;
+	gap: 0.375rem;
 }
 
 .nx-tabs-root {
@@ -601,10 +602,10 @@ onUnmounted(() => {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 6px;
-	min-block-size: 36px;
-	padding-block: 8px;
-	padding-inline: 10px;
+	gap: 0.375rem;
+	min-block-size: 2.25rem;
+	padding-block: 0.5rem;
+	padding-inline: 0.625rem;
 	border: 0;
 	border-block-end: 2px solid transparent;
 	background: transparent;
@@ -624,30 +625,30 @@ onUnmounted(() => {
 .nx-body {
 	flex: 1;
 	overflow-y: auto;
-	padding: 12px;
+	padding: 0.75rem;
 }
 
 .nx-doc-path {
-	margin-block-end: 12px;
-	padding-block: 6px;
-	padding-inline: 8px;
-	border-radius: 6px;
+	margin-block-end: 0.75rem;
+	padding-block: 0.375rem;
+	padding-inline: 0.5rem;
+	border-radius: 0.375rem;
 	background: var(--_nx-bg-subtle);
 	color: var(--_nx-fg-muted);
 	font-family: ui-monospace, SFMono-Regular, monospace;
-	font-size: 12px;
+	font-size: 0.75rem;
 }
 
 .nx-field {
-	margin-block-end: 12px;
+	margin-block-end: 0.75rem;
 }
 
 .nx-label {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	gap: 0.375rem;
 	font-weight: 600;
-	margin-block-end: 4px;
+	margin-block-end: 0.25rem;
 }
 
 .nx-req {
@@ -655,18 +656,18 @@ onUnmounted(() => {
 }
 
 .nx-desc {
-	margin: 0 0 6px;
+	margin: 0 0 0.375rem;
 	color: var(--_nx-fg-muted);
-	font-size: 12px;
+	font-size: 0.75rem;
 }
 
 .nx-input {
 	box-sizing: border-box;
 	inline-size: 100%;
-	padding-block: 6px;
-	padding-inline: 8px;
+	padding-block: 0.375rem;
+	padding-inline: 0.5rem;
 	border: 1px solid var(--_nx-border);
-	border-radius: 6px;
+	border-radius: 0.375rem;
 	background: var(--_nx-bg);
 	color: var(--_nx-fg);
 	font: inherit;
@@ -679,18 +680,18 @@ onUnmounted(() => {
 .nx-switch-row {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 0.5rem;
 }
 
 .nx-switch {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
-	inline-size: 34px;
-	block-size: 20px;
-	padding: 2px;
+	inline-size: 2.125rem;
+	block-size: 1.25rem;
+	padding: 0.125rem;
 	border: 1px solid var(--_nx-border);
-	border-radius: 999px;
+	border-radius: 9999px;
 	background: var(--_nx-bg-subtle);
 	cursor: pointer;
 }
@@ -702,16 +703,16 @@ onUnmounted(() => {
 
 .nx-switch-thumb {
 	display: block;
-	inline-size: 14px;
-	block-size: 14px;
-	border-radius: 999px;
+	inline-size: 0.875rem;
+	block-size: 0.875rem;
+	border-radius: 9999px;
 	background: var(--_nx-bg);
 	box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
 	transition: transform 0.12s ease;
 }
 
 .nx-switch[data-state="checked"] .nx-switch-thumb {
-	transform: translateX(14px);
+	transform: translateX(0.875rem);
 }
 
 .nx-switch-label {
@@ -721,7 +722,7 @@ onUnmounted(() => {
 
 .nx-group {
 	border: 1px solid var(--_nx-border);
-	border-radius: 8px;
+	border-radius: 0.5rem;
 	overflow: hidden;
 }
 
@@ -729,9 +730,9 @@ onUnmounted(() => {
 	inline-size: 100%;
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding-block: 8px;
-	padding-inline: 10px;
+	gap: 0.375rem;
+	padding-block: 0.5rem;
+	padding-inline: 0.625rem;
 	border: 0;
 	background: var(--_nx-bg-subtle);
 	color: var(--_nx-fg);
@@ -742,22 +743,22 @@ onUnmounted(() => {
 }
 
 .nx-group-content {
-	padding: 10px;
+	padding: 0.625rem;
 }
 
 .nx-array-header {
 	display: flex;
 	align-items: flex-start;
 	justify-content: space-between;
-	gap: 8px;
-	margin-block-end: 8px;
+	gap: 0.5rem;
+	margin-block-end: 0.5rem;
 }
 
 .nx-array-item {
-	padding: 8px;
-	margin-block-end: 8px;
+	padding: 0.5rem;
+	margin-block-end: 0.5rem;
 	border: 1px solid var(--_nx-border);
-	border-radius: 6px;
+	border-radius: 0.375rem;
 	background: var(--_nx-bg-subtle);
 }
 
@@ -765,30 +766,30 @@ onUnmounted(() => {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	margin-block-end: 6px;
+	margin-block-end: 0.375rem;
 }
 
 .nx-array-index {
-	font-size: 11px;
+	font-size: 0.6875rem;
 	color: var(--_nx-fg-muted);
 	font-weight: 600;
 }
 
 .nx-array-actions {
 	display: flex;
-	gap: 4px;
+	gap: 0.25rem;
 }
 
 .nx-tree-row {
 	inline-size: 100%;
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	min-block-size: 30px;
-	padding-block: 6px;
-	padding-inline: 8px;
+	gap: 0.375rem;
+	min-block-size: 1.875rem;
+	padding-block: 0.375rem;
+	padding-inline: 0.5rem;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 0.375rem;
 	background: transparent;
 	color: var(--_nx-fg);
 	font: inherit;
@@ -809,29 +810,29 @@ onUnmounted(() => {
 
 .nx-status-dot {
 	margin-inline-start: auto;
-	inline-size: 8px;
-	block-size: 8px;
-	border-radius: 999px;
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: 9999px;
 	background: var(--_nx-accent);
 }
 
 .nx-badge {
-	padding-block: 1px;
-	padding-inline: 6px;
-	border-radius: 4px;
+	padding-block: 0.0625rem;
+	padding-inline: 0.375rem;
+	border-radius: 0.25rem;
 	background: var(--_nx-bg-subtle);
 	border: 1px solid var(--_nx-border);
 	color: var(--_nx-fg-muted);
-	font-size: 11px;
+	font-size: 0.6875rem;
 }
 
 .nx-btn {
-	min-inline-size: 24px;
-	min-block-size: 24px;
-	padding-block: 6px;
-	padding-inline: 10px;
+	min-inline-size: 1.5rem;
+	min-block-size: 1.5rem;
+	padding-block: 0.375rem;
+	padding-inline: 0.625rem;
 	border: 1px solid var(--_nx-border);
-	border-radius: 6px;
+	border-radius: 0.375rem;
 	background: var(--_nx-bg);
 	color: var(--_nx-fg);
 	font: inherit;
@@ -856,15 +857,15 @@ onUnmounted(() => {
 }
 
 .nx-btn-sm {
-	padding-block: 4px;
-	padding-inline: 8px;
-	font-size: 12px;
+	padding-block: 0.25rem;
+	padding-inline: 0.5rem;
+	font-size: 0.75rem;
 }
 
 .nx-btn-xs {
-	padding-block: 2px;
-	padding-inline: 6px;
-	font-size: 11px;
+	padding-block: 0.125rem;
+	padding-inline: 0.375rem;
+	font-size: 0.6875rem;
 }
 
 .nx-btn-primary,
@@ -880,45 +881,45 @@ onUnmounted(() => {
 }
 
 .nx-publish-list {
-	margin-block-end: 12px;
+	margin-block-end: 0.75rem;
 }
 
 .nx-publish-row {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding-block: 6px;
+	gap: 0.375rem;
+	padding-block: 0.375rem;
 	border-block-end: 1px solid var(--_nx-border);
 }
 
 .nx-publish-path {
 	flex: 1;
 	font-family: ui-monospace, SFMono-Regular, monospace;
-	font-size: 12px;
+	font-size: 0.75rem;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
 .nx-publish-actions {
 	display: flex;
-	gap: 8px;
-	margin-block-start: 10px;
+	gap: 0.5rem;
+	margin-block-start: 0.625rem;
 }
 
 .nx-empty,
 .nx-notice {
 	color: var(--_nx-fg-muted);
-	padding-block: 8px;
+	padding-block: 0.5rem;
 }
 
 .nx-error {
 	color: var(--_nx-danger);
-	margin-block-start: 8px;
+	margin-block-start: 0.5rem;
 }
 
 .nx-success {
 	color: var(--_nx-accent);
-	margin-block-start: 8px;
+	margin-block-start: 0.5rem;
 	word-break: break-all;
 }
 
@@ -936,25 +937,25 @@ onUnmounted(() => {
 .nx-wysiwyg-toolbar {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	padding-block: 4px;
-	padding-inline: 6px;
+	gap: 0.25rem;
+	padding-block: 0.25rem;
+	padding-inline: 0.375rem;
 	border: 1px solid var(--_nx-border);
-	border-radius: 8px;
+	border-radius: 0.5rem;
 	background: var(--_nx-bg);
-	box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+	box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.2);
 }
 
 .nx-toolbar-group {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+	gap: 0.25rem;
 }
 
 .nx-toolbar-sep {
 	inline-size: 0;
-	block-size: 16px;
+	block-size: 1rem;
 	border-inline-start: 1px solid var(--_nx-border);
-	margin-inline: 2px;
+	margin-inline: 0.125rem;
 }
 </style>
