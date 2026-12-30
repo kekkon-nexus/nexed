@@ -46,7 +46,13 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
 		},
 		sourcemap: true,
 		rolldownOptions: {
-			external: ["vue", "@nexed/core"],
+			external: [
+				"vue",
+				"@nexed/core",
+				"@floating-ui/dom",
+				"reka-ui",
+				/^prosemirror-/u,
+			],
 		},
 	},
 	test: {
