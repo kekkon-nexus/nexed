@@ -23,4 +23,16 @@ jobs:
       - parallel:
           - run: bun run check
           - run: bun run test
-          - run: bun run build
+
+      - run: bun run pack:tgz:all
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: core
+          path: nexed-core-*.tgz
+          archive: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: studio
+          path: nexed-studio-*.tgz
+          archive: false
