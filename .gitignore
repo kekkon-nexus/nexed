@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build
+/dist/
+/packages/*/dist/
+.vize/
+*.tsbuildinfo
+
+# Test
+.vitest/
+
+# Pack
+*.tgz
+package.json.bak
