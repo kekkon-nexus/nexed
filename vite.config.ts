@@ -17,6 +17,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
 			corsaPath: "./node_modules/.bin/tsrs",
 		},
 		linter: {
+			preset: "strict",
 			typeAware: true,
 			rules: {
 				// oxfmt writes void elements as `<img />`.
@@ -27,6 +28,8 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
 				"vue/component-file-name-casing": "off",
 				// Shadow DOM custom element styles are isolated by the shadow root and style child SFCs.
 				"vue/require-scoped-style": "off",
+				// Parameterized list/item handlers require passing the item or index argument.
+				"vue/v-on-handler-style": "off",
 			},
 		},
 	},
