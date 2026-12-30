@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { DraftEntry } from "@nexed/core";
+import type { DraftEntry, DraftSaveStatus } from "@nexed/core";
 import { computed, ref, useId } from "vue";
 
 const props = defineProps<{
 	dev: boolean;
+	saveStatus?: DraftSaveStatus;
 	pending: DraftEntry[];
 	publishing: boolean;
 	error?: string;
@@ -44,12 +45,26 @@ function onSubmit(): void {
 
 <template>
 	<div class="nx-publish">
-		<p
+		<div
 			v-if="dev"
 			class="nx-notice"
 		>
-			Dev mode is active — edits are written directly to local files on disk.
-		</p>
+			<p>
+				Dev mode is active — edits are written directly to local files on disk.
+			</p>
+			<p
+				v-if="saveStatus?.state === 'saved' && saveStatus.fsPath"
+				class="nx-success"
+			>
+				Last saved: {{ saveStatus.fsPath }}
+			</p>
+			<p
+				v-else-if="saveStatus?.state === 'error'"
+				class="nx-error"
+			>
+				Save failed: {{ saveStatus.error }}
+			</p>
+		</div>
 
 		<template v-else>
 			<div

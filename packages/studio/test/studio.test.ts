@@ -2,11 +2,12 @@ import type { DatabaseItem, StudioHost } from "@nexed/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { nextTick } from "vue";
 
-function createMockHost(): {
+function createMockHost(options?: { dev?: boolean }): {
 	host: StudioHost;
 	triggerMounted: () => void;
 	upserts: { fsPath: string; doc: DatabaseItem }[];
 	expandSidebar: ReturnType<typeof vi.fn>;
+	requestRerender: ReturnType<typeof vi.fn>;
 } {
 	let onMountedCb: (() => void) | undefined;
 	const docs = new Map<string, DatabaseItem>([
@@ -24,9 +25,10 @@ function createMockHost(): {
 	]);
 	const upserts: { fsPath: string; doc: DatabaseItem }[] = [];
 	const expandSidebar = vi.fn();
+	const requestRerender = vi.fn();
 
 	const host: StudioHost = {
-		meta: { dev: false, defaultLocale: "en" },
+		meta: { dev: options?.dev ?? false, defaultLocale: "en" },
 		on: {
 			routeChange: () => {},
 			mounted: (fn) => {
@@ -124,7 +126,7 @@ function createMockHost(): {
 		},
 		app: {
 			getManifestId: () => Promise.resolve("test"),
-			requestRerender: () => {},
+			requestRerender,
 			navigateTo: () => {},
 			getCurrentRoute: () => ({ path: "/", fullPath: "/" }),
 			registerServiceWorker: () => {},
@@ -137,6 +139,7 @@ function createMockHost(): {
 		triggerMounted: () => onMountedCb?.(),
 		upserts,
 		expandSidebar,
+		requestRerender,
 	};
 }
 
@@ -169,5 +172,78 @@ describe("<nuxt-studio> custom element", () => {
 		expect(expandSidebar).toHaveBeenCalledTimes(1);
 		const inputs = el.shadowRoot?.querySelectorAll("input, textarea");
 		expect(inputs?.length).toBeGreaterThanOrEqual(2);
+	});
+
+	it("surfaces dev-mode save status on sidebar field and live ProseMirror edits", async () => {
+		const { host, triggerMounted, upserts, requestRerender } = createMockHost({
+			dev: true,
+		});
+		globalThis.useStudioHost = () => host;
+
+		await import("@/index");
+
+		const content = document.createElement("div");
+		content.setAttribute("data-content-id", "home:index.md");
+		const paragraph = document.createElement("p");
+		paragraph.textContent = "Hello world";
+		content.append(paragraph);
+		document.body.append(content);
+
+		const el = document.createElement("nuxt-studio");
+		document.body.append(el);
+		await nextTick();
+
+		triggerMounted();
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		await nextTick();
+
+		el.shadowRoot?.querySelector<HTMLButtonElement>(".nx-fab")?.click();
+		await nextTick();
+
+		const devStatus =
+			el.shadowRoot?.querySelector<HTMLElement>(".nx-dev-status");
+		expect(devStatus?.textContent).toContain("Local dev");
+
+		const titleInput =
+			el.shadowRoot?.querySelector<HTMLInputElement>('input[type="text"]');
+		expect(titleInput).not.toBeNull();
+		if (titleInput) {
+			titleInput.value = "Updated Title";
+			titleInput.dispatchEvent(new Event("input", { bubbles: true }));
+		}
+
+		await new Promise((resolve) => setTimeout(resolve, 240));
+		await nextTick();
+
+		expect(upserts.length).toBe(1);
+		expect(upserts[0]?.doc.title).toBe("Updated Title");
+		expect(requestRerender).toHaveBeenCalledTimes(1);
+		expect(devStatus?.dataset["state"]).toBe("saved");
+		expect(devStatus?.textContent).toContain("Saved index.md to disk");
+		expect(el.shadowRoot?.querySelector(".nx-pill")).toBeNull();
+
+		// Enable Live Edit, click block, and commit ProseMirror edit
+		const liveEditBtn = [
+			...(el.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") ?? []),
+		].find((btn) => btn.textContent.includes("Live Edit"));
+		expect(liveEditBtn).toBeDefined();
+		liveEditBtn?.click();
+		await nextTick();
+
+		paragraph.click();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		await nextTick();
+
+		const doneBtn = [
+			...(el.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") ?? []),
+		].find((btn) => btn.textContent.trim() === "Done");
+		expect(doneBtn).toBeDefined();
+		doneBtn?.click();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		await nextTick();
+
+		expect(upserts.length).toBe(2);
+		expect(requestRerender).toHaveBeenCalledTimes(2);
+		expect(devStatus?.dataset["state"]).toBe("saved");
 	});
 });

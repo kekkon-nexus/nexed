@@ -14,7 +14,12 @@ export {
 	type ContentContainer,
 	type ResolvedBlock,
 } from "@/comark";
-export { DraftStore, type DraftEntry } from "@/drafts";
+export {
+	DraftStore,
+	type DraftEntry,
+	type DraftSaveState,
+	type DraftSaveStatus,
+} from "@/drafts";
 export {
 	getStudioHost,
 	isStudioHostAvailable,
