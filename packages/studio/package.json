@@ -2,20 +2,37 @@
 	"name": "@nexed/studio",
 	"version": "0.0.0",
 	"description": "Vue 3 <nuxt-studio> client app replacement with live-page WYSIWYG and schema-driven frontmatter sidebar",
+	"keywords": [
+		"custom-element",
+		"nexed",
+		"nuxt",
+		"nuxt-content",
+		"nuxt-studio",
+		"prosemirror",
+		"reka-ui",
+		"vue",
+		"wysiwyg"
+	],
+	"homepage": "https://github.com/kekkon-nexus/nexed#readme",
+	"bugs": "https://github.com/kekkon-nexus/nexed/issues",
 	"license": "MIT",
+	"author": "Ryan Suhartanto <suhartanto@kekkon.nexus>",
+	"repository": "kekkon-nexus/nexed",
 	"files": [
 		"dist"
 	],
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			".": {
 				"types": "./dist/index.d.ts",
 				"default": "./dist/index.js"
-			}
+			},
+			"./package.json": "./package.json"
 		},
 		"access": "public",
 		"provenance": true,
@@ -40,5 +57,8 @@
 	},
 	"peerDependencies": {
 		"vue": "^3.5.0"
+	},
+	"engines": {
+		"node": ">=24.14"
 	}
 }

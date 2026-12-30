@@ -2,7 +2,12 @@
 	"name": "nexed",
 	"version": "0.0.0",
 	"private": true,
+	"description": "Live-page WYSIWYG and schema-driven frontmatter editor replacing Nuxt Studio's client app",
+	"homepage": "https://github.com/kekkon-nexus/nexed#readme",
+	"bugs": "https://github.com/kekkon-nexus/nexed/issues",
 	"license": "MIT",
+	"author": "Ryan Suhartanto <suhartanto@kekkon.nexus>",
+	"repository": "kekkon-nexus/nexed",
 	"workspaces": {
 		"packages": [
 			"packages/*"

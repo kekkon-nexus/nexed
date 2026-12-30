@@ -1,21 +1,37 @@
 {
 	"name": "@nexed/core",
 	"version": "0.0.0",
-	"description": "Core host bridge, schema parser, Comark mapper, and GitHub publisher for nexed",
+	"description": "Core host bridge, schema parser, Comark/ProseMirror mapper, and GitHub publisher for nexed",
+	"keywords": [
+		"comark",
+		"nexed",
+		"nuxt",
+		"nuxt-content",
+		"nuxt-studio",
+		"prosemirror",
+		"wysiwyg"
+	],
+	"homepage": "https://github.com/kekkon-nexus/nexed#readme",
+	"bugs": "https://github.com/kekkon-nexus/nexed/issues",
 	"license": "MIT",
+	"author": "Ryan Suhartanto <suhartanto@kekkon.nexus>",
+	"repository": "kekkon-nexus/nexed",
 	"files": [
 		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			".": {
 				"types": "./dist/index.d.ts",
 				"default": "./dist/index.js"
-			}
+			},
+			"./package.json": "./package.json"
 		},
 		"access": "public",
 		"provenance": true,
@@ -34,5 +50,8 @@
 		"prosemirror-model": "catalog:",
 		"prosemirror-state": "catalog:",
 		"prosemirror-view": "catalog:"
+	},
+	"engines": {
+		"node": ">=24.14"
 	}
 }
