@@ -64,4 +64,19 @@ describe("ProseMirror <-> Comark bridge", () => {
 		});
 		expect(isMarkActive(boldState, "strong")).toBe(true);
 	});
+
+	it("wraps inline content in a textblock so caret insert and delete work", () => {
+		const doc = comarkChildrenToProseMirrorDoc(["Hello"]);
+		expect(doc.firstChild?.isTextblock).toBe(true);
+
+		const state = EditorState.create({
+			doc,
+			selection: TextSelection.create(doc, 6),
+		});
+		const inserted = state.apply(state.tr.insertText("!", 6));
+		expect(proseMirrorDocToComarkChildren(inserted.doc)).toEqual(["Hello!"]);
+
+		const deleted = inserted.apply(inserted.tr.delete(5, 6));
+		expect(proseMirrorDocToComarkChildren(deleted.doc)).toEqual(["Hell!"]);
+	});
 });

@@ -9,7 +9,12 @@ export type ComarkMarkName = "strong" | "em" | "code" | "del" | "link";
 export const comarkSchema: Schema = new Schema({
 	nodes: {
 		doc: {
+			content: "paragraph",
+		},
+		paragraph: {
 			content: "inline*",
+			parseDOM: [{ tag: "p" }, { tag: "div" }],
+			toDOM: () => ["div", 0],
 		},
 		text: {
 			group: "inline",
@@ -114,7 +119,8 @@ export function comarkChildrenToProseMirrorDoc(
 ): PMNode {
 	const nodes: PMNode[] = [];
 	collectProseMirrorNodes(children, [], nodes);
-	return comarkSchema.node("doc", undefined, nodes);
+	const paragraph = comarkSchema.node("paragraph", undefined, nodes);
+	return comarkSchema.node("doc", undefined, [paragraph]);
 }
 
 function wrapWithMarks(text: string, marks: readonly Mark[]): ComarkChild {
@@ -137,8 +143,19 @@ function wrapWithMarks(text: string, marks: readonly Mark[]): ComarkChild {
 
 export function proseMirrorDocToComarkChildren(doc: PMNode): ComarkChild[] {
 	const children: ComarkChild[] = [];
+	const collectInline = (parent: PMNode): void => {
+		parent.forEach((node) => {
+			if (node.isText && node.text) {
+				children.push(wrapWithMarks(node.text, node.marks));
+			} else if (node.type.name === "hard_break") {
+				children.push(["br", {}]);
+			}
+		});
+	};
 	doc.forEach((node) => {
-		if (node.isText && node.text) {
+		if (node.isTextblock) {
+			collectInline(node);
+		} else if (node.isText && node.text) {
 			children.push(wrapWithMarks(node.text, node.marks));
 		} else if (node.type.name === "hard_break") {
 			children.push(["br", {}]);

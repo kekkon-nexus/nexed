@@ -207,6 +207,8 @@ const unsubscribeDrafts = draftStore.subscribe(() => {
 });
 
 onMounted(() => {
+	host.ui.activateStudio();
+
 	host.on.colorModeChange((mode) => {
 		colorMode.value = mode;
 	});
@@ -254,6 +256,7 @@ onMounted(() => {
 onUnmounted(() => {
 	clearTimeout(updateTimer);
 	unsubscribeDrafts();
+	host.ui.deactivateStudio();
 });
 </script>
 
