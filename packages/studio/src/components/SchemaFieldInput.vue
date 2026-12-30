@@ -1,78 +1,93 @@
 <script setup lang="ts">
 import { createDefaultValue, type SchemaField } from "@nexed/core";
+import { computed, useId } from "vue";
 
 defineOptions({ name: "SchemaFieldInput" });
 
 const props = defineProps<{
 	field: SchemaField;
-	modelValue: unknown;
 }>();
 
-const emit = defineEmits<{
-	"update:modelValue": [value: unknown];
-}>();
+const model = defineModel<unknown>();
+const inputId = useId();
+
+const objectValue = computed<Record<string, unknown>>(() => {
+	const value = model.value;
+	if (value && typeof value === "object" && !Array.isArray(value)) {
+		return value as Record<string, unknown>;
+	}
+	return {};
+});
+
+const arrayValue = computed<unknown[]>(() =>
+	Array.isArray(model.value) ? model.value : [],
+);
+
+let nextItemId = 1;
+const objectKeys = new WeakMap<object, number>();
+const primitiveKeys: number[] = [];
+
+function getItemKey(item: unknown, index: number): number {
+	if (item && typeof item === "object") {
+		let key = objectKeys.get(item);
+		if (key === undefined) {
+			key = nextItemId;
+			nextItemId += 1;
+			objectKeys.set(item, key);
+		}
+		return key;
+	}
+	while (primitiveKeys.length <= index) {
+		primitiveKeys.push(nextItemId);
+		nextItemId += 1;
+	}
+	return primitiveKeys[index] ?? index;
+}
 
 function onTextInput(event: Event): void {
 	const target = event.target as
 		| HTMLInputElement
 		| HTMLTextAreaElement
 		| HTMLSelectElement;
-	emit("update:modelValue", target.value);
+	model.value = target.value;
 }
 
 function onNumberInput(event: Event): void {
 	const target = event.target as HTMLInputElement;
-	emit(
-		"update:modelValue",
-		target.value === "" ? undefined : Number(target.value),
-	);
+	model.value = target.value === "" ? undefined : Number(target.value);
 }
 
 function onBooleanInput(event: Event): void {
 	const target = event.target as HTMLInputElement;
-	emit("update:modelValue", target.checked);
-}
-
-function objectValue(): Record<string, unknown> {
-	if (
-		props.modelValue &&
-		typeof props.modelValue === "object" &&
-		!Array.isArray(props.modelValue)
-	) {
-		return props.modelValue as Record<string, unknown>;
-	}
-	return {};
+	model.value = target.checked;
 }
 
 function updateObjectChild(key: string, value: unknown): void {
-	emit("update:modelValue", { ...objectValue(), [key]: value });
-}
-
-function arrayValue(): unknown[] {
-	return Array.isArray(props.modelValue) ? props.modelValue : [];
+	model.value = { ...objectValue.value, [key]: value };
 }
 
 function addArrayItem(): void {
 	const item = props.field.itemField
 		? createDefaultValue(props.field.itemField)
 		: "";
-	emit("update:modelValue", [...arrayValue(), item]);
+	model.value = [...arrayValue.value, item];
 }
 
 function updateArrayItem(index: number, value: unknown): void {
-	const next = [...arrayValue()];
+	const next = [...arrayValue.value];
 	next[index] = value;
-	emit("update:modelValue", next);
+	model.value = next;
 }
 
 function removeArrayItem(index: number): void {
-	const next = [...arrayValue()];
+	const next = [...arrayValue.value];
 	next.splice(index, 1);
-	emit("update:modelValue", next);
+	primitiveKeys.splice(index, 1);
+	model.value = next;
 }
 
 function moveArrayItem(index: number, delta: -1 | 1): void {
-	const list = arrayValue();
+	const list = arrayValue.value;
 	const target = index + delta;
 	if (target < 0 || target >= list.length) {
 		return;
@@ -81,7 +96,13 @@ function moveArrayItem(index: number, delta: -1 | 1): void {
 	const item = next[index];
 	next[index] = next[target];
 	next[target] = item;
-	emit("update:modelValue", next);
+
+	const key = primitiveKeys[index];
+	if (key !== undefined && primitiveKeys[target] !== undefined) {
+		primitiveKeys[index] = primitiveKeys[target];
+		primitiveKeys[target] = key;
+	}
+	model.value = next;
 }
 
 function formatDateValue(value: unknown): string {
@@ -98,11 +119,15 @@ function formatDateValue(value: unknown): string {
 <template>
 	<div class="nx-field">
 		<template v-if="field.kind === 'boolean'">
-			<label class="nx-checkbox-row">
+			<label
+				class="nx-checkbox-row"
+				:for="inputId"
+			>
 				<input
+					:id="inputId"
 					type="checkbox"
 					class="nx-checkbox"
-					:checked="Boolean(modelValue)"
+					:checked="Boolean(model)"
 					@change="onBooleanInput"
 				/>
 				<span class="nx-label">{{ field.label }}</span>
@@ -128,7 +153,7 @@ function formatDateValue(value: unknown): string {
 					v-for="child in field.fields ?? []"
 					:key="child.key"
 					:field="child"
-					:model-value="objectValue()[child.key]"
+					:model-value="objectValue[child.key]"
 					@update:model-value="updateObjectChild(child.key, $event)"
 				/>
 			</fieldset>
@@ -155,8 +180,8 @@ function formatDateValue(value: unknown): string {
 					</button>
 				</div>
 				<div
-					v-for="(item, idx) in arrayValue()"
-					:key="idx"
+					v-for="(item, idx) in arrayValue"
+					:key="getItemKey(item, idx)"
 					class="nx-array-item"
 				>
 					<div class="nx-array-item-bar">
@@ -165,6 +190,7 @@ function formatDateValue(value: unknown): string {
 							<button
 								type="button"
 								class="nx-btn nx-btn-xs"
+								aria-label="Move item up"
 								:disabled="idx === 0"
 								@click="moveArrayItem(idx, -1)"
 							>
@@ -173,7 +199,8 @@ function formatDateValue(value: unknown): string {
 							<button
 								type="button"
 								class="nx-btn nx-btn-xs"
-								:disabled="idx === arrayValue().length - 1"
+								aria-label="Move item down"
+								:disabled="idx === arrayValue.length - 1"
 								@click="moveArrayItem(idx, 1)"
 							>
 								↓
@@ -181,6 +208,7 @@ function formatDateValue(value: unknown): string {
 							<button
 								type="button"
 								class="nx-btn nx-btn-xs nx-btn-danger"
+								aria-label="Remove item"
 								@click="removeArrayItem(idx)"
 							>
 								×
@@ -198,11 +226,15 @@ function formatDateValue(value: unknown): string {
 		</template>
 
 		<template v-else>
-			<label class="nx-label">
+			<label
+				class="nx-label"
+				:for="inputId"
+			>
 				{{ field.label }}
 				<span
 					v-if="field.required"
 					class="nx-req"
+					aria-hidden="true"
 					>*</span
 				>
 				<span
@@ -221,15 +253,19 @@ function formatDateValue(value: unknown): string {
 
 			<textarea
 				v-if="field.kind === 'textarea'"
+				:id="inputId"
 				class="nx-input nx-textarea"
 				rows="3"
-				:value="typeof modelValue === 'string' ? modelValue : ''"
+				:required="field.required"
+				:value="typeof model === 'string' ? model : ''"
 				@input="onTextInput"
 			/>
 			<select
 				v-else-if="field.kind === 'select'"
+				:id="inputId"
 				class="nx-input"
-				:value="typeof modelValue === 'string' ? modelValue : ''"
+				:required="field.required"
+				:value="typeof model === 'string' ? model : ''"
 				@change="onTextInput"
 			>
 				<option
@@ -242,23 +278,29 @@ function formatDateValue(value: unknown): string {
 			</select>
 			<input
 				v-else-if="field.kind === 'number'"
+				:id="inputId"
 				type="number"
 				class="nx-input"
-				:value="typeof modelValue === 'number' ? modelValue : ''"
+				:required="field.required"
+				:value="typeof model === 'number' ? model : ''"
 				@input="onNumberInput"
 			/>
 			<input
 				v-else-if="field.kind === 'date'"
+				:id="inputId"
 				type="date"
 				class="nx-input"
-				:value="formatDateValue(modelValue)"
+				:required="field.required"
+				:value="formatDateValue(model)"
 				@input="onTextInput"
 			/>
 			<input
 				v-else
+				:id="inputId"
 				type="text"
 				class="nx-input"
-				:value="typeof modelValue === 'string' ? modelValue : ''"
+				:required="field.required"
+				:value="typeof model === 'string' ? model : ''"
 				@input="onTextInput"
 			/>
 		</template>
