@@ -5,6 +5,7 @@ node_modules/
 /dist/
 /packages/*/dist/
 .vize/
+.tsbuild/
 *.tsbuildinfo
 
 # Test

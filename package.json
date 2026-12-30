@@ -32,7 +32,10 @@
 		"prepare": "vp config --no-agent",
 		"fmt": "vp fmt",
 		"lint": "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp lint",
-		"check": "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check",
+		"check": "bun run --parallel --no-exit-on-error 'check:*'",
+		"check:vp": "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check",
+		"check:vize": "vize lint 'packages/**/*.vue'",
+		"check:tsrs": "tsrs --emitDeclarationOnly -p packages/core/tsconfig.json && tsrs --runExternalCode --noEmit -p packages/studio/tsconfig.json",
 		"test": "vp test run",
 		"build": "vpr --recursive build"
 	},
