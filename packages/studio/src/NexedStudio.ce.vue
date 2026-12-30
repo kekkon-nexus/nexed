@@ -10,7 +10,8 @@ import {
 	type DraftEntry,
 	type SchemaField,
 } from "@nexed/core";
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 
 import DocumentTreeNode from "@/components/DocumentTreeNode.vue";
 import PublishPanel from "@/components/PublishPanel.vue";
@@ -27,6 +28,7 @@ const activeTab = ref<TabId>("fields");
 const liveEdit = ref(false);
 const colorMode = ref<"light" | "dark">(host.ui.colorMode);
 const ready = ref(false);
+const toolbarRef = ref<HTMLElement | undefined>();
 
 const documents = ref<DatabaseItem[]>([]);
 const selectedFsPath = ref<string | undefined>();
@@ -134,10 +136,39 @@ async function handleRevertAll(): Promise<void> {
 	await refreshDocuments();
 }
 
-const { activeEdit, commitActiveEdit, removeActiveBlock, wrapSelection } =
-	useLiveWysiwyg(host, draftStore, liveEdit, (fsPath) => {
-		selectDocument(fsPath).catch(() => {});
-	});
+const {
+	activeEdit,
+	activeMarks,
+	toolbarPosition,
+	commitActiveEdit,
+	removeActiveBlock,
+	toggleFormat,
+	undoEdit,
+	redoEdit,
+} = useLiveWysiwyg(host, draftStore, liveEdit, toolbarRef, (fsPath) => {
+	selectDocument(fsPath).catch(() => {});
+});
+
+watch(
+	[activeEdit, toolbarRef],
+	([edit, el]) => {
+		if (!el || typeof el.showPopover !== "function") {
+			return;
+		}
+		try {
+			if (edit) {
+				if (!el.matches(":popover-open")) {
+					el.showPopover();
+				}
+			} else if (el.matches(":popover-open")) {
+				el.hidePopover();
+			}
+		} catch {
+			// Ignore if Popover API is partially implemented in test environments
+		}
+	},
+	{ flush: "post" },
+);
 
 const unsubscribeDrafts = draftStore.subscribe(() => {
 	pending.value = draftStore.listPending();
@@ -202,6 +233,7 @@ onUnmounted(() => {
 		<button
 			v-if="!expanded"
 			type="button"
+			part="fab"
 			class="nx-fab"
 			title="Open nexed"
 			@click="toggleSidebar"
@@ -216,7 +248,9 @@ onUnmounted(() => {
 
 		<aside
 			v-else
+			part="sidebar"
 			class="nx-sidebar"
+			aria-label="nexed editor sidebar"
 		>
 			<header class="nx-header">
 				<span class="nx-brand">nexed</span>
@@ -224,7 +258,7 @@ onUnmounted(() => {
 					<button
 						type="button"
 						class="nx-btn nx-btn-sm"
-						:class="{ 'nx-btn-primary': liveEdit }"
+						:aria-pressed="liveEdit"
 						@click="liveEdit = !liveEdit"
 					>
 						{{ liveEdit ? "Live Edit: ON" : "Live Edit" }}
@@ -232,6 +266,7 @@ onUnmounted(() => {
 					<button
 						type="button"
 						class="nx-btn nx-btn-sm"
+						aria-label="Collapse sidebar"
 						title="Collapse"
 						@click="toggleSidebar"
 					>
@@ -240,188 +275,270 @@ onUnmounted(() => {
 				</div>
 			</header>
 
-			<nav class="nx-tabs">
-				<button
-					type="button"
-					class="nx-tab"
-					:class="{ 'is-active': activeTab === 'files' }"
-					@click="activeTab = 'files'"
+			<TabsRoot
+				v-model="activeTab"
+				class="nx-tabs-root"
+			>
+				<TabsList
+					class="nx-tabs"
+					aria-label="Editor sections"
 				>
-					Files
-				</button>
-				<button
-					type="button"
-					class="nx-tab"
-					:class="{ 'is-active': activeTab === 'fields' }"
-					@click="activeTab = 'fields'"
-				>
-					Fields
-				</button>
-				<button
-					type="button"
-					class="nx-tab"
-					:class="{ 'is-active': activeTab === 'publish' }"
-					@click="activeTab = 'publish'"
-				>
-					Publish
-					<span
-						v-if="pending.length > 0"
-						class="nx-pill"
-						>{{ pending.length }}</span
+					<TabsTrigger
+						value="files"
+						class="nx-tab"
 					>
-				</button>
-			</nav>
-
-			<main class="nx-body">
-				<div
-					v-if="!ready"
-					class="nx-empty"
-				>
-					Loading content database...
-				</div>
-
-				<div
-					v-else-if="activeTab === 'files'"
-					class="nx-tree"
-				>
-					<DocumentTreeNode
-						v-for="node in tree"
-						:key="node.fsPath"
-						:node="node"
-						:selected-fs-path="selectedFsPath"
-						@select="handleTreeSelect"
-					/>
-				</div>
-
-				<div
-					v-else-if="activeTab === 'fields'"
-					class="nx-fields"
-				>
-					<div
-						v-if="!selectedDoc"
-						class="nx-empty"
+						Files
+					</TabsTrigger>
+					<TabsTrigger
+						value="fields"
+						class="nx-tab"
 					>
-						Select a document from Files.
-					</div>
-					<template v-else>
-						<div class="nx-doc-path">{{ selectedFsPath }}</div>
-						<div
-							v-if="schemaFields.length === 0"
-							class="nx-empty"
+						Fields
+					</TabsTrigger>
+					<TabsTrigger
+						value="publish"
+						class="nx-tab"
+					>
+						Publish
+						<span
+							v-if="pending.length > 0"
+							class="nx-pill"
+							>{{ pending.length }}</span
 						>
-							No editable schema fields for this collection.
-						</div>
-						<SchemaFieldInput
-							v-for="field in schemaFields"
-							:key="field.key"
-							:field="field"
-							:model-value="selectedDoc[field.key]"
-							@update:model-value="updateField(field.key, $event)"
-						/>
-					</template>
-				</div>
+					</TabsTrigger>
+				</TabsList>
 
-				<PublishPanel
-					v-else
-					:dev="host.meta.dev"
-					:pending="pending"
-					:publishing="publishing"
-					:error="publishError"
-					:last-commit-url="lastCommitUrl"
-					@publish="handlePublish"
-					@revert="handleRevert"
-					@revert-all="handleRevertAll"
-				/>
-			</main>
+				<main class="nx-body">
+					<div
+						v-if="!ready"
+						class="nx-empty"
+						role="status"
+					>
+						Loading content database...
+					</div>
+
+					<template v-else>
+						<TabsContent
+							value="files"
+							class="nx-tree"
+						>
+							<div
+								role="tree"
+								aria-label="Content files"
+							>
+								<DocumentTreeNode
+									v-for="node in tree"
+									:key="node.fsPath"
+									:node="node"
+									:selected-fs-path="selectedFsPath"
+									@select="handleTreeSelect"
+								/>
+							</div>
+						</TabsContent>
+
+						<TabsContent
+							value="fields"
+							class="nx-fields"
+						>
+							<div
+								v-if="!selectedDoc"
+								class="nx-empty"
+							>
+								Select a document from Files.
+							</div>
+							<template v-else>
+								<div class="nx-doc-path">{{ selectedFsPath }}</div>
+								<div
+									v-if="schemaFields.length === 0"
+									class="nx-empty"
+								>
+									No editable schema fields for this collection.
+								</div>
+								<SchemaFieldInput
+									v-for="field in schemaFields"
+									:key="field.key"
+									:field="field"
+									:model-value="selectedDoc[field.key]"
+									@update:model-value="updateField(field.key, $event)"
+								/>
+							</template>
+						</TabsContent>
+
+						<TabsContent value="publish">
+							<PublishPanel
+								:dev="host.meta.dev"
+								:pending="pending"
+								:publishing="publishing"
+								:error="publishError"
+								:last-commit-url="lastCommitUrl"
+								@publish="handlePublish"
+								@revert="handleRevert"
+								@revert-all="handleRevertAll"
+							/>
+						</TabsContent>
+					</template>
+				</main>
+			</TabsRoot>
 		</aside>
 
 		<div
 			v-if="activeEdit"
+			ref="toolbarRef"
+			part="toolbar"
+			role="toolbar"
+			aria-label="Text formatting"
+			popover="manual"
+			focusgroup="toolbar wrap"
 			class="nx-wysiwyg-toolbar"
 			:style="{
-				top: `${Math.max(8, activeEdit.rect.top - 42)}px`,
-				left: `${Math.max(8, activeEdit.rect.left)}px`,
+				top: `${toolbarPosition.y}px`,
+				left: `${toolbarPosition.x}px`,
 			}"
 			@mousedown.prevent
 		>
-			<button
-				type="button"
-				class="nx-btn nx-btn-xs"
-				@click="wrapSelection('strong')"
+			<div
+				role="group"
+				aria-label="Inline marks"
+				class="nx-toolbar-group"
 			>
-				B
-			</button>
-			<button
-				type="button"
-				class="nx-btn nx-btn-xs"
-				@click="wrapSelection('em')"
+				<button
+					type="button"
+					class="nx-btn nx-btn-xs"
+					aria-label="Bold"
+					title="Bold (Mod+B)"
+					:aria-pressed="activeMarks.strong"
+					@click="toggleFormat('strong')"
+				>
+					B
+				</button>
+				<button
+					type="button"
+					class="nx-btn nx-btn-xs"
+					aria-label="Italic"
+					title="Italic (Mod+I)"
+					:aria-pressed="activeMarks.em"
+					@click="toggleFormat('em')"
+				>
+					I
+				</button>
+				<button
+					type="button"
+					class="nx-btn nx-btn-xs"
+					aria-label="Inline code"
+					title="Code (Mod+E)"
+					:aria-pressed="activeMarks.code"
+					@click="toggleFormat('code')"
+				>
+					Code
+				</button>
+			</div>
+
+			<span
+				role="separator"
+				aria-orientation="vertical"
+				class="nx-toolbar-sep"
+			/>
+
+			<div
+				role="group"
+				aria-label="History"
+				class="nx-toolbar-group"
 			>
-				I
-			</button>
-			<button
-				type="button"
-				class="nx-btn nx-btn-xs"
-				@click="wrapSelection('code')"
+				<button
+					type="button"
+					class="nx-btn nx-btn-xs"
+					aria-label="Undo"
+					title="Undo (Mod+Z)"
+					@click="undoEdit"
+				>
+					↶
+				</button>
+				<button
+					type="button"
+					class="nx-btn nx-btn-xs"
+					aria-label="Redo"
+					title="Redo (Mod+Shift+Z)"
+					@click="redoEdit"
+				>
+					↷
+				</button>
+			</div>
+
+			<span
+				role="separator"
+				aria-orientation="vertical"
+				class="nx-toolbar-sep"
+			/>
+
+			<div
+				role="group"
+				aria-label="Block actions"
+				class="nx-toolbar-group"
 			>
-				Code
-			</button>
-			<button
-				type="button"
-				class="nx-btn nx-btn-xs nx-btn-primary"
-				@click="commitActiveEdit"
-			>
-				Done
-			</button>
-			<button
-				type="button"
-				class="nx-btn nx-btn-xs nx-btn-danger"
-				@click="removeActiveBlock"
-			>
-				Delete
-			</button>
+				<button
+					type="button"
+					class="nx-btn nx-btn-xs nx-btn-primary"
+					@click="commitActiveEdit"
+				>
+					Done
+				</button>
+				<button
+					type="button"
+					class="nx-btn nx-btn-xs nx-btn-danger"
+					@click="removeActiveBlock"
+				>
+					Delete
+				</button>
+			</div>
 		</div>
 	</div>
 </template>
 
 <style>
+:host {
+	display: block;
+	--_nx-bg: var(--nx-bg, light-dark(#ffffff, #18181b));
+	--_nx-bg-subtle: var(--nx-bg-subtle, light-dark(#f4f4f5, #27272a));
+	--_nx-border: var(--nx-border, light-dark(#e4e4e7, #3f3f46));
+	--_nx-fg: var(--nx-fg, light-dark(#18181b, #f4f4f5));
+	--_nx-fg-muted: var(--nx-fg-muted, light-dark(#71717a, #a1a1aa));
+	--_nx-accent: var(--nx-accent, #10b981);
+	--_nx-accent-fg: var(--nx-accent-fg, #ffffff);
+	--_nx-danger: var(--nx-danger, #ef4444);
+}
+
 .nx-root {
-	--nx-bg: #ffffff;
-	--nx-bg-subtle: #f4f4f5;
-	--nx-border: #e4e4e7;
-	--nx-fg: #18181b;
-	--nx-fg-muted: #71717a;
-	--nx-accent: #10b981;
-	--nx-accent-fg: #ffffff;
-	--nx-danger: #ef4444;
+	color-scheme: light;
+	accent-color: var(--_nx-accent);
+	scrollbar-color: var(--_nx-border) transparent;
 	font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
 	font-size: 13px;
-	color: var(--nx-fg);
+	color: var(--_nx-fg);
 }
 
 .nx-root[data-theme="dark"] {
-	--nx-bg: #18181b;
-	--nx-bg-subtle: #27272a;
-	--nx-border: #3f3f46;
-	--nx-fg: #f4f4f5;
-	--nx-fg-muted: #a1a1aa;
+	color-scheme: dark;
 }
 
 .nx-fab {
 	position: fixed;
-	bottom: 16px;
-	left: 16px;
+	inset-block-end: 16px;
+	inset-inline-start: 16px;
 	z-index: 2147483000;
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	padding: 8px 14px;
-	border: 1px solid var(--nx-border);
+	min-block-size: 36px;
+	padding-block: 8px;
+	padding-inline: 14px;
+	border: 1px solid var(--_nx-border);
 	border-radius: 999px;
-	background: var(--nx-bg);
-	color: var(--nx-fg);
+	background: var(--_nx-bg);
+	color: var(--_nx-fg);
+	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+	box-shadow: 0 4px 16px rgb(0 0 0 / 0.16);
 }
 
 .nx-fab-badge,
@@ -429,37 +546,37 @@ onUnmounted(() => {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 18px;
-	height: 18px;
-	padding: 0 5px;
+	min-inline-size: 18px;
+	block-size: 18px;
+	padding-inline: 5px;
 	border-radius: 999px;
-	background: var(--nx-accent);
-	color: var(--nx-accent-fg);
+	background: var(--_nx-accent);
+	color: var(--_nx-accent-fg);
 	font-size: 11px;
 	font-weight: 600;
 }
 
 .nx-sidebar {
 	position: fixed;
-	top: 0;
-	left: 0;
-	bottom: 0;
-	width: 440px;
-	max-width: 100vw;
+	inset-block: 0;
+	inset-inline-start: 0;
+	inline-size: 440px;
+	max-inline-size: 100vw;
 	z-index: 2147483000;
 	display: flex;
 	flex-direction: column;
-	background: var(--nx-bg);
-	border-right: 1px solid var(--nx-border);
-	box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+	background: var(--_nx-bg);
+	border-inline-end: 1px solid var(--_nx-border);
+	box-shadow: 4px 0 24px rgb(0 0 0 / 0.12);
 }
 
 .nx-header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 10px 12px;
-	border-bottom: 1px solid var(--nx-border);
+	padding-block: 10px;
+	padding-inline: 12px;
+	border-block-end: 1px solid var(--_nx-border);
 }
 
 .nx-brand {
@@ -473,10 +590,17 @@ onUnmounted(() => {
 	gap: 6px;
 }
 
+.nx-tabs-root {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-block-size: 0;
+}
+
 .nx-tabs {
 	display: flex;
-	border-bottom: 1px solid var(--nx-border);
-	background: var(--nx-bg-subtle);
+	border-block-end: 1px solid var(--_nx-border);
+	background: var(--_nx-bg-subtle);
 }
 
 .nx-tab {
@@ -485,19 +609,22 @@ onUnmounted(() => {
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
-	padding: 8px 10px;
+	min-block-size: 36px;
+	padding-block: 8px;
+	padding-inline: 10px;
 	border: 0;
-	border-bottom: 2px solid transparent;
+	border-block-end: 2px solid transparent;
 	background: transparent;
-	color: var(--nx-fg-muted);
+	color: var(--_nx-fg-muted);
+	font: inherit;
 	font-weight: 500;
 	cursor: pointer;
 }
 
-.nx-tab.is-active {
-	color: var(--nx-fg);
-	border-bottom-color: var(--nx-accent);
-	background: var(--nx-bg);
+.nx-tab[data-state="active"] {
+	color: var(--_nx-fg);
+	border-block-end-color: var(--_nx-accent);
+	background: var(--_nx-bg);
 }
 
 .nx-body {
@@ -507,17 +634,18 @@ onUnmounted(() => {
 }
 
 .nx-doc-path {
-	margin-bottom: 12px;
-	padding: 6px 8px;
+	margin-block-end: 12px;
+	padding-block: 6px;
+	padding-inline: 8px;
 	border-radius: 6px;
-	background: var(--nx-bg-subtle);
-	color: var(--nx-fg-muted);
+	background: var(--_nx-bg-subtle);
+	color: var(--_nx-fg-muted);
 	font-family: ui-monospace, SFMono-Regular, monospace;
 	font-size: 12px;
 }
 
 .nx-field {
-	margin-bottom: 12px;
+	margin-block-end: 12px;
 }
 
 .nx-label {
@@ -525,27 +653,28 @@ onUnmounted(() => {
 	align-items: center;
 	gap: 6px;
 	font-weight: 600;
-	margin-bottom: 4px;
+	margin-block-end: 4px;
 }
 
 .nx-req {
-	color: var(--nx-danger);
+	color: var(--_nx-danger);
 }
 
 .nx-desc {
 	margin: 0 0 6px;
-	color: var(--nx-fg-muted);
+	color: var(--_nx-fg-muted);
 	font-size: 12px;
 }
 
 .nx-input {
 	box-sizing: border-box;
-	width: 100%;
-	padding: 6px 8px;
-	border: 1px solid var(--nx-border);
+	inline-size: 100%;
+	padding-block: 6px;
+	padding-inline: 8px;
+	border: 1px solid var(--_nx-border);
 	border-radius: 6px;
-	background: var(--nx-bg);
-	color: var(--nx-fg);
+	background: var(--_nx-bg);
+	color: var(--_nx-fg);
 	font: inherit;
 }
 
@@ -563,12 +692,12 @@ onUnmounted(() => {
 .nx-group {
 	margin: 0;
 	padding: 10px;
-	border: 1px solid var(--nx-border);
+	border: 1px solid var(--_nx-border);
 	border-radius: 8px;
 }
 
 .nx-group-legend {
-	padding: 0 4px;
+	padding-inline: 4px;
 	font-weight: 600;
 }
 
@@ -577,27 +706,27 @@ onUnmounted(() => {
 	align-items: flex-start;
 	justify-content: space-between;
 	gap: 8px;
-	margin-bottom: 8px;
+	margin-block-end: 8px;
 }
 
 .nx-array-item {
 	padding: 8px;
-	margin-bottom: 8px;
-	border: 1px solid var(--nx-border);
+	margin-block-end: 8px;
+	border: 1px solid var(--_nx-border);
 	border-radius: 6px;
-	background: var(--nx-bg-subtle);
+	background: var(--_nx-bg-subtle);
 }
 
 .nx-array-item-bar {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	margin-bottom: 6px;
+	margin-block-end: 6px;
 }
 
 .nx-array-index {
 	font-size: 11px;
-	color: var(--nx-fg-muted);
+	color: var(--_nx-fg-muted);
 	font-weight: 600;
 }
 
@@ -607,54 +736,72 @@ onUnmounted(() => {
 }
 
 .nx-tree-row {
-	width: 100%;
+	inline-size: 100%;
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 6px 8px;
+	min-block-size: 30px;
+	padding-block: 6px;
+	padding-inline: 8px;
 	border: 0;
 	border-radius: 6px;
 	background: transparent;
-	color: var(--nx-fg);
-	text-align: left;
+	color: var(--_nx-fg);
+	font: inherit;
+	text-align: start;
 	cursor: pointer;
 }
 
-.nx-tree-row:hover {
-	background: var(--nx-bg-subtle);
+@media (hover: hover) {
+	.nx-tree-row:hover {
+		background: var(--_nx-bg-subtle);
+	}
 }
 
 .nx-tree-file.is-selected {
-	background: var(--nx-bg-subtle);
+	background: var(--_nx-bg-subtle);
 	font-weight: 600;
 }
 
 .nx-status-dot {
-	margin-left: auto;
-	width: 8px;
-	height: 8px;
+	margin-inline-start: auto;
+	inline-size: 8px;
+	block-size: 8px;
 	border-radius: 999px;
-	background: var(--nx-accent);
+	background: var(--_nx-accent);
 }
 
 .nx-badge {
-	padding: 1px 6px;
+	padding-block: 1px;
+	padding-inline: 6px;
 	border-radius: 4px;
-	background: var(--nx-bg-subtle);
-	border: 1px solid var(--nx-border);
-	color: var(--nx-fg-muted);
+	background: var(--_nx-bg-subtle);
+	border: 1px solid var(--_nx-border);
+	color: var(--_nx-fg-muted);
 	font-size: 11px;
 }
 
 .nx-btn {
-	padding: 6px 10px;
-	border: 1px solid var(--nx-border);
+	min-inline-size: 24px;
+	min-block-size: 24px;
+	padding-block: 6px;
+	padding-inline: 10px;
+	border: 1px solid var(--_nx-border);
 	border-radius: 6px;
-	background: var(--nx-bg);
-	color: var(--nx-fg);
+	background: var(--_nx-bg);
+	color: var(--_nx-fg);
 	font: inherit;
 	font-weight: 500;
 	cursor: pointer;
+}
+
+.nx-btn:focus-visible,
+.nx-tab:focus-visible,
+.nx-input:focus-visible,
+.nx-tree-row:focus-visible,
+.nx-fab:focus-visible {
+	outline: 2px solid var(--_nx-accent);
+	outline-offset: 2px;
 }
 
 .nx-btn:disabled {
@@ -663,35 +810,38 @@ onUnmounted(() => {
 }
 
 .nx-btn-sm {
-	padding: 4px 8px;
+	padding-block: 4px;
+	padding-inline: 8px;
 	font-size: 12px;
 }
 
 .nx-btn-xs {
-	padding: 2px 6px;
+	padding-block: 2px;
+	padding-inline: 6px;
 	font-size: 11px;
 }
 
-.nx-btn-primary {
-	background: var(--nx-accent);
-	border-color: var(--nx-accent);
-	color: var(--nx-accent-fg);
+.nx-btn-primary,
+.nx-btn[aria-pressed="true"] {
+	background: var(--_nx-accent);
+	border-color: var(--_nx-accent);
+	color: var(--_nx-accent-fg);
 }
 
 .nx-btn-danger {
-	color: var(--nx-danger);
+	color: var(--_nx-danger);
 }
 
 .nx-publish-list {
-	margin-bottom: 12px;
+	margin-block-end: 12px;
 }
 
 .nx-publish-row {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 6px 0;
-	border-bottom: 1px solid var(--nx-border);
+	padding-block: 6px;
+	border-block-end: 1px solid var(--_nx-border);
 }
 
 .nx-publish-path {
@@ -705,36 +855,52 @@ onUnmounted(() => {
 .nx-publish-actions {
 	display: flex;
 	gap: 8px;
-	margin-top: 10px;
+	margin-block-start: 10px;
 }
 
 .nx-empty,
 .nx-notice {
-	color: var(--nx-fg-muted);
-	padding: 8px 0;
+	color: var(--_nx-fg-muted);
+	padding-block: 8px;
 }
 
 .nx-error {
-	color: var(--nx-danger);
-	margin-top: 8px;
+	color: var(--_nx-danger);
+	margin-block-start: 8px;
 }
 
 .nx-success {
-	color: var(--nx-accent);
-	margin-top: 8px;
+	color: var(--_nx-accent);
+	margin-block-start: 8px;
 	word-break: break-all;
 }
 
 .nx-wysiwyg-toolbar {
 	position: fixed;
+	inset: auto;
+	margin: 0;
 	z-index: 2147483001;
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	padding: 4px 6px;
-	border: 1px solid var(--nx-border);
+	padding-block: 4px;
+	padding-inline: 6px;
+	border: 1px solid var(--_nx-border);
 	border-radius: 8px;
-	background: var(--nx-bg);
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+	background: var(--_nx-bg);
+	box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+
+.nx-toolbar-group {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.nx-toolbar-sep {
+	inline-size: 0;
+	block-size: 16px;
+	border-inline-start: 1px solid var(--_nx-border);
+	margin-inline: 2px;
 }
 </style>
