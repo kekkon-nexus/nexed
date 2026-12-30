@@ -10,10 +10,20 @@ import {
 	type DraftEntry,
 	type SchemaField,
 } from "@nexed/core";
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui";
+import {
+	TabsContent,
+	TabsList,
+	TabsRoot,
+	TabsTrigger,
+	ToolbarButton,
+	ToolbarRoot,
+	ToolbarSeparator,
+	ToolbarToggleGroup,
+	ToolbarToggleItem,
+} from "reka-ui";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 
-import DocumentTreeNode from "@/components/DocumentTreeNode.vue";
+import DocumentTree from "@/components/DocumentTree.vue";
 import PublishPanel from "@/components/PublishPanel.vue";
 import SchemaFieldInput from "@/components/SchemaFieldInput.vue";
 import { useLiveWysiwyg } from "@/composables/use-live-wysiwyg";
@@ -147,6 +157,20 @@ const {
 	redoEdit,
 } = useLiveWysiwyg(host, draftStore, liveEdit, toolbarRef, (fsPath) => {
 	selectDocument(fsPath).catch(() => {});
+});
+
+const activeMarkValues = computed<("strong" | "em" | "code")[]>(() => {
+	const marks: ("strong" | "em" | "code")[] = [];
+	if (activeMarks.value.strong) {
+		marks.push("strong");
+	}
+	if (activeMarks.value.em) {
+		marks.push("em");
+	}
+	if (activeMarks.value.code) {
+		marks.push("code");
+	}
+	return marks;
 });
 
 watch(
@@ -322,18 +346,11 @@ onUnmounted(() => {
 							value="files"
 							class="nx-tree"
 						>
-							<div
-								role="tree"
-								aria-label="Content files"
-							>
-								<DocumentTreeNode
-									v-for="node in tree"
-									:key="node.fsPath"
-									:node="node"
-									:selected-fs-path="selectedFsPath"
-									@select="handleTreeSelect"
-								/>
-							</div>
+							<DocumentTree
+								:items="tree"
+								:selected-fs-path="selectedFsPath"
+								@select="handleTreeSelect"
+							/>
 						</TabsContent>
 
 						<TabsContent
@@ -384,112 +401,88 @@ onUnmounted(() => {
 		<div
 			v-if="activeEdit"
 			ref="toolbarRef"
-			part="toolbar"
-			role="toolbar"
-			aria-label="Text formatting"
 			popover="manual"
-			focusgroup="toolbar wrap"
-			class="nx-wysiwyg-toolbar"
+			class="nx-wysiwyg-popover"
 			:style="{
 				top: `${toolbarPosition.y}px`,
 				left: `${toolbarPosition.x}px`,
 			}"
 			@mousedown.prevent
 		>
-			<div
-				role="group"
-				aria-label="Inline marks"
-				class="nx-toolbar-group"
+			<ToolbarRoot
+				part="toolbar"
+				aria-label="Text formatting"
+				class="nx-wysiwyg-toolbar"
 			>
-				<button
-					type="button"
-					class="nx-btn nx-btn-xs"
-					aria-label="Bold"
-					title="Bold (Mod+B)"
-					:aria-pressed="activeMarks.strong"
-					@click="toggleFormat('strong')"
+				<ToolbarToggleGroup
+					type="multiple"
+					aria-label="Inline marks"
+					class="nx-toolbar-group"
+					:model-value="activeMarkValues"
 				>
-					B
-				</button>
-				<button
-					type="button"
-					class="nx-btn nx-btn-xs"
-					aria-label="Italic"
-					title="Italic (Mod+I)"
-					:aria-pressed="activeMarks.em"
-					@click="toggleFormat('em')"
-				>
-					I
-				</button>
-				<button
-					type="button"
-					class="nx-btn nx-btn-xs"
-					aria-label="Inline code"
-					title="Code (Mod+E)"
-					:aria-pressed="activeMarks.code"
-					@click="toggleFormat('code')"
-				>
-					Code
-				</button>
-			</div>
+					<ToolbarToggleItem
+						value="strong"
+						class="nx-btn nx-btn-xs"
+						aria-label="Bold"
+						title="Bold (Mod+B)"
+						@click="toggleFormat('strong')"
+					>
+						B
+					</ToolbarToggleItem>
+					<ToolbarToggleItem
+						value="em"
+						class="nx-btn nx-btn-xs"
+						aria-label="Italic"
+						title="Italic (Mod+I)"
+						@click="toggleFormat('em')"
+					>
+						I
+					</ToolbarToggleItem>
+					<ToolbarToggleItem
+						value="code"
+						class="nx-btn nx-btn-xs"
+						aria-label="Inline code"
+						title="Code (Mod+E)"
+						@click="toggleFormat('code')"
+					>
+						Code
+					</ToolbarToggleItem>
+				</ToolbarToggleGroup>
 
-			<span
-				role="separator"
-				aria-orientation="vertical"
-				class="nx-toolbar-sep"
-			/>
+				<ToolbarSeparator class="nx-toolbar-sep" />
 
-			<div
-				role="group"
-				aria-label="History"
-				class="nx-toolbar-group"
-			>
-				<button
-					type="button"
+				<ToolbarButton
 					class="nx-btn nx-btn-xs"
 					aria-label="Undo"
 					title="Undo (Mod+Z)"
 					@click="undoEdit"
 				>
 					↶
-				</button>
-				<button
-					type="button"
+				</ToolbarButton>
+				<ToolbarButton
 					class="nx-btn nx-btn-xs"
 					aria-label="Redo"
 					title="Redo (Mod+Shift+Z)"
 					@click="redoEdit"
 				>
 					↷
-				</button>
-			</div>
+				</ToolbarButton>
 
-			<span
-				role="separator"
-				aria-orientation="vertical"
-				class="nx-toolbar-sep"
-			/>
+				<ToolbarSeparator class="nx-toolbar-sep" />
 
-			<div
-				role="group"
-				aria-label="Block actions"
-				class="nx-toolbar-group"
-			>
-				<button
-					type="button"
+				<ToolbarButton
 					class="nx-btn nx-btn-xs nx-btn-primary"
 					@click="commitActiveEdit"
 				>
 					Done
-				</button>
-				<button
-					type="button"
+				</ToolbarButton>
+				<ToolbarButton
 					class="nx-btn nx-btn-xs nx-btn-danger"
 					@click="removeActiveBlock"
 				>
 					Delete
-				</button>
-			</div>
+				</ToolbarButton>
+			</ToolbarRoot>
 		</div>
 	</div>
 </template>
@@ -627,6 +620,7 @@ onUnmounted(() => {
 	background: var(--_nx-bg);
 }
 
+/* Native scrolling with scrollbar-color is intentionally kept over Reka UI ScrollArea to stay lightweight. */
 .nx-body {
 	flex: 1;
 	overflow-y: auto;
@@ -682,23 +676,73 @@ onUnmounted(() => {
 	resize: vertical;
 }
 
-.nx-checkbox-row {
+.nx-switch-row {
 	display: flex;
 	align-items: center;
 	gap: 8px;
+}
+
+.nx-switch {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	inline-size: 34px;
+	block-size: 20px;
+	padding: 2px;
+	border: 1px solid var(--_nx-border);
+	border-radius: 999px;
+	background: var(--_nx-bg-subtle);
+	cursor: pointer;
+}
+
+.nx-switch[data-state="checked"] {
+	background: var(--_nx-accent);
+	border-color: var(--_nx-accent);
+}
+
+.nx-switch-thumb {
+	display: block;
+	inline-size: 14px;
+	block-size: 14px;
+	border-radius: 999px;
+	background: var(--_nx-bg);
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+	transition: transform 0.12s ease;
+}
+
+.nx-switch[data-state="checked"] .nx-switch-thumb {
+	transform: translateX(14px);
+}
+
+.nx-switch-label {
+	margin-block-end: 0;
 	cursor: pointer;
 }
 
 .nx-group {
-	margin: 0;
-	padding: 10px;
 	border: 1px solid var(--_nx-border);
 	border-radius: 8px;
+	overflow: hidden;
 }
 
-.nx-group-legend {
-	padding-inline: 4px;
+.nx-group-trigger {
+	inline-size: 100%;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding-block: 8px;
+	padding-inline: 10px;
+	border: 0;
+	background: var(--_nx-bg-subtle);
+	color: var(--_nx-fg);
+	font: inherit;
 	font-weight: 600;
+	text-align: start;
+	cursor: pointer;
+}
+
+.nx-group-content {
+	padding: 10px;
 }
 
 .nx-array-header {
@@ -799,7 +843,9 @@ onUnmounted(() => {
 .nx-tab:focus-visible,
 .nx-input:focus-visible,
 .nx-tree-row:focus-visible,
-.nx-fab:focus-visible {
+.nx-fab:focus-visible,
+.nx-switch:focus-visible,
+.nx-group-trigger:focus-visible {
 	outline: 2px solid var(--_nx-accent);
 	outline-offset: 2px;
 }
@@ -822,7 +868,8 @@ onUnmounted(() => {
 }
 
 .nx-btn-primary,
-.nx-btn[aria-pressed="true"] {
+.nx-btn[aria-pressed="true"],
+.nx-btn[data-state="on"] {
 	background: var(--_nx-accent);
 	border-color: var(--_nx-accent);
 	color: var(--_nx-accent-fg);
@@ -875,11 +922,18 @@ onUnmounted(() => {
 	word-break: break-all;
 }
 
-.nx-wysiwyg-toolbar {
+.nx-wysiwyg-popover {
 	position: fixed;
 	inset: auto;
 	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	overflow: visible;
 	z-index: 2147483001;
+}
+
+.nx-wysiwyg-toolbar {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
