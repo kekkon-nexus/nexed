@@ -61,13 +61,17 @@ export interface LiveWysiwygControls {
 
 const WYSIWYG_STYLES = `
 body[data-nexed-live-edit="true"] [data-content-id] > *:not(style):not(script):not([data-nexed-editing]) {
-	outline: 1px dashed rgba(16, 185, 129, 0.35);
+	outline: 1px dashed rgb(16 185 129 / 0.35);
 	outline-offset: 2px;
 	cursor: text;
-	transition: outline-color 0.12s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+	body[data-nexed-live-edit="true"] [data-content-id] > *:not(style):not(script):not([data-nexed-editing]) {
+		transition: outline-color 0.12s ease;
+	}
 }
 body[data-nexed-live-edit="true"] [data-content-id] > *:not(style):not(script):not([data-nexed-editing]):hover {
-	outline: 2px solid rgba(16, 185, 129, 0.85);
+	outline: 2px solid rgb(16 185 129 / 0.85);
 }
 [data-nexed-editing="true"] {
 	outline: 2px solid #10b981;
@@ -112,7 +116,7 @@ export function useLiveWysiwyg(
 	host: StudioHost,
 	draftStore: DraftStore,
 	enabled: Ref<boolean>,
-	toolbarRef: Ref<HTMLElement | undefined>,
+	toolbarRef: Readonly<Ref<HTMLElement | null>>,
 	onSelectDocument: (fsPath: string) => void,
 ): LiveWysiwygControls {
 	const activeEdit = ref<ActiveBlockEdit | undefined>();

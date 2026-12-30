@@ -10,13 +10,14 @@ import {
 } from "reka-ui";
 import { computed, useId } from "vue";
 
-defineOptions({ name: "SchemaFieldInput" });
-
 const props = defineProps<{
 	field: SchemaField;
 }>();
 
 const model = defineModel<unknown>();
+
+defineOptions({ name: "SchemaFieldInput" });
+
 const inputId = useId();
 
 const objectValue = computed<Record<string, unknown>>(() => {
@@ -153,7 +154,7 @@ function formatDateValue(value: unknown): string {
 		<template v-else-if="field.kind === 'object'">
 			<CollapsibleRoot
 				v-slot="{ open }"
-				:default-open="true"
+				default-open
 				class="nx-group"
 			>
 				<CollapsibleTrigger class="nx-group-trigger">
@@ -202,49 +203,51 @@ function formatDateValue(value: unknown): string {
 						+ Add
 					</button>
 				</div>
-				<div
-					v-for="(item, idx) in arrayValue"
-					:key="getItemKey(item, idx)"
-					class="nx-array-item"
-				>
-					<div class="nx-array-item-bar">
-						<span class="nx-array-index">#{{ idx + 1 }}</span>
-						<div class="nx-array-actions">
-							<button
-								type="button"
-								class="nx-btn nx-btn-xs"
-								aria-label="Move item up"
-								:disabled="idx === 0"
-								@click="moveArrayItem(idx, -1)"
-							>
-								↑
-							</button>
-							<button
-								type="button"
-								class="nx-btn nx-btn-xs"
-								aria-label="Move item down"
-								:disabled="idx === arrayValue.length - 1"
-								@click="moveArrayItem(idx, 1)"
-							>
-								↓
-							</button>
-							<button
-								type="button"
-								class="nx-btn nx-btn-xs nx-btn-danger"
-								aria-label="Remove item"
-								@click="removeArrayItem(idx)"
-							>
-								×
-							</button>
+				<ol class="nx-array-list">
+					<li
+						v-for="(item, idx) in arrayValue"
+						:key="getItemKey(item, idx)"
+						class="nx-array-item"
+					>
+						<div class="nx-array-item-bar">
+							<span class="nx-array-index">Item {{ idx + 1 }}</span>
+							<div class="nx-array-actions">
+								<button
+									type="button"
+									class="nx-btn nx-btn-xs"
+									aria-label="Move item up"
+									:disabled="idx === 0"
+									@click="moveArrayItem(idx, -1)"
+								>
+									↑
+								</button>
+								<button
+									type="button"
+									class="nx-btn nx-btn-xs"
+									aria-label="Move item down"
+									:disabled="idx === arrayValue.length - 1"
+									@click="moveArrayItem(idx, 1)"
+								>
+									↓
+								</button>
+								<button
+									type="button"
+									class="nx-btn nx-btn-xs nx-btn-danger"
+									aria-label="Remove item"
+									@click="removeArrayItem(idx)"
+								>
+									×
+								</button>
+							</div>
 						</div>
-					</div>
-					<SchemaFieldInput
-						v-if="field.itemField"
-						:field="field.itemField"
-						:model-value="item"
-						@update:model-value="updateArrayItem(idx, $event)"
-					/>
-				</div>
+						<SchemaFieldInput
+							v-if="field.itemField"
+							:field="field.itemField"
+							:model-value="item"
+							@update:model-value="updateArrayItem(idx, $event)"
+						/>
+					</li>
+				</ol>
 			</div>
 		</template>
 

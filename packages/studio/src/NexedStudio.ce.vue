@@ -21,7 +21,15 @@ import {
 	ToolbarToggleGroup,
 	ToolbarToggleItem,
 } from "reka-ui";
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
+import {
+	computed,
+	onMounted,
+	onUnmounted,
+	ref,
+	shallowRef,
+	useTemplateRef,
+	watch,
+} from "vue";
 
 import DocumentTree from "@/components/DocumentTree.vue";
 import PublishPanel from "@/components/PublishPanel.vue";
@@ -38,7 +46,7 @@ const activeTab = ref<TabId>("fields");
 const liveEdit = ref(false);
 const colorMode = ref<"light" | "dark">(host.ui.colorMode);
 const ready = ref(false);
-const toolbarRef = ref<HTMLElement | undefined>();
+const toolbarRef = useTemplateRef<HTMLElement>("toolbarRef");
 
 const documents = shallowRef<DatabaseItem[]>([]);
 const selectedFsPath = ref<string | undefined>();
@@ -254,24 +262,8 @@ onUnmounted(() => {
 		class="nx-root"
 		:data-theme="colorMode"
 	>
-		<button
-			v-if="!expanded"
-			type="button"
-			part="fab"
-			class="nx-fab"
-			title="Open nexed"
-			@click="toggleSidebar"
-		>
-			nexed
-			<span
-				v-if="pending.length > 0"
-				class="nx-fab-badge"
-				>{{ pending.length }}</span
-			>
-		</button>
-
 		<aside
-			v-else
+			v-if="expanded"
 			part="sidebar"
 			class="nx-sidebar"
 			aria-label="nexed editor sidebar"
@@ -333,22 +325,14 @@ onUnmounted(() => {
 				</TabsList>
 
 				<main class="nx-body">
-					<div
-						v-if="!ready"
-						class="nx-empty"
-						role="status"
-					>
-						Loading content database...
-					</div>
-
-					<template v-else>
+					<template v-if="ready">
 						<TabsContent
 							value="files"
 							class="nx-tree"
 						>
 							<DocumentTree
 								:items="tree"
-								:selected-fs-path="selectedFsPath"
+								:selected-fs-path
 								@select="handleTreeSelect"
 							/>
 						</TabsContent>
@@ -357,13 +341,7 @@ onUnmounted(() => {
 							value="fields"
 							class="nx-fields"
 						>
-							<div
-								v-if="!selectedDoc"
-								class="nx-empty"
-							>
-								Select a document from Files.
-							</div>
-							<template v-else>
+							<template v-if="selectedDoc">
 								<div class="nx-doc-path">{{ selectedFsPath }}</div>
 								<div
 									v-if="schemaFields.length === 0"
@@ -374,29 +352,59 @@ onUnmounted(() => {
 								<SchemaFieldInput
 									v-for="field in schemaFields"
 									:key="field.key"
-									:field="field"
+									:field
 									:model-value="selectedDoc[field.key]"
 									@update:model-value="updateField(field.key, $event)"
 								/>
 							</template>
+							<div
+								v-else
+								class="nx-empty"
+							>
+								Select a document from Files.
+							</div>
 						</TabsContent>
 
 						<TabsContent value="publish">
 							<PublishPanel
 								:dev="host.meta.dev"
-								:pending="pending"
-								:publishing="publishing"
+								:pending
+								:publishing
 								:error="publishError"
-								:last-commit-url="lastCommitUrl"
+								:last-commit-url
 								@publish="handlePublish"
 								@revert="handleRevert"
 								@revert-all="handleRevertAll"
 							/>
 						</TabsContent>
 					</template>
+
+					<div
+						v-else
+						class="nx-empty"
+						role="status"
+					>
+						Loading content database...
+					</div>
 				</main>
 			</TabsRoot>
 		</aside>
+
+		<button
+			v-else
+			type="button"
+			part="fab"
+			class="nx-fab"
+			title="Open nexed"
+			@click="toggleSidebar"
+		>
+			nexed
+			<span
+				v-if="pending.length > 0"
+				class="nx-fab-badge"
+				>{{ pending.length }}</span
+			>
+		</button>
 
 		<div
 			v-if="activeEdit"
@@ -699,6 +707,10 @@ onUnmounted(() => {
 .nx-switch[data-state="checked"] {
 	background: var(--_nx-accent);
 	border-color: var(--_nx-accent);
+
+	& .nx-switch-thumb {
+		translate: 0.875rem 0;
+	}
 }
 
 .nx-switch-thumb {
@@ -708,11 +720,12 @@ onUnmounted(() => {
 	border-radius: calc(infinity * 1px);
 	background: var(--_nx-bg);
 	box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-	transition: transform 0.12s ease;
 }
 
-.nx-switch[data-state="checked"] .nx-switch-thumb {
-	transform: translateX(0.875rem);
+@media (prefers-reduced-motion: no-preference) {
+	.nx-switch-thumb {
+		transition: translate 0.12s ease;
+	}
 }
 
 .nx-switch-label {
@@ -752,6 +765,12 @@ onUnmounted(() => {
 	justify-content: space-between;
 	gap: 0.5rem;
 	margin-block-end: 0.5rem;
+}
+
+.nx-array-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
 }
 
 .nx-array-item {

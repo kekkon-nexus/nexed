@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DraftEntry } from "@nexed/core";
-import { computed, ref } from "vue";
+import { computed, ref, useId } from "vue";
 
 const props = defineProps<{
 	dev: boolean;
@@ -11,11 +11,12 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-	publish: [message: string];
-	revert: [fsPath: string];
-	revertAll: [];
+	"publish": [message: string];
+	"revert": [fsPath: string];
+	"revert-all": [];
 }>();
 
+const commitMsgId = useId();
 const commitMessage = ref("content: update site content");
 
 const safeCommitUrl = computed<string>(() => {
@@ -79,11 +80,11 @@ function onSubmit(): void {
 
 				<label
 					class="nx-label"
-					for="nx-commit-msg"
+					:for="commitMsgId"
 					>Commit message</label
 				>
 				<input
-					id="nx-commit-msg"
+					:id="commitMsgId"
 					v-model="commitMessage"
 					type="text"
 					class="nx-input"
@@ -103,7 +104,7 @@ function onSubmit(): void {
 						type="button"
 						class="nx-btn nx-btn-danger"
 						:disabled="publishing"
-						@click="emit('revertAll')"
+						@click="emit('revert-all')"
 					>
 						Revert all
 					</button>

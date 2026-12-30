@@ -3,8 +3,6 @@ import type { DocumentTreeNode } from "@nexed/core";
 import { TreeItem, TreeRoot } from "reka-ui";
 import { computed } from "vue";
 
-defineOptions({ name: "DocumentTree" });
-
 const props = defineProps<{
 	items: DocumentTreeNode[];
 	selectedFsPath?: string;
@@ -13,6 +11,8 @@ const props = defineProps<{
 const emit = defineEmits<{
 	select: [node: DocumentTreeNode];
 }>();
+
+defineOptions({ name: "DocumentTree" });
 
 function collectDirKeys(nodes: DocumentTreeNode[]): string[] {
 	const keys: string[] = [];
@@ -41,10 +41,10 @@ function onItemSelect(node: DocumentTreeNode): void {
 		v-slot="{ flattenItems }"
 		class="nx-tree-root"
 		aria-label="Content files"
-		:items="items"
+		:items
 		:get-key="(item) => item.fsPath"
 		:get-children="(item) => item.children"
-		:default-expanded="defaultExpanded"
+		:default-expanded
 	>
 		<TreeItem
 			v-for="item in flattenItems"
