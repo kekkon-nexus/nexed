@@ -2,6 +2,8 @@ import type { DatabaseItem, StudioHost } from "@nexed/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { nextTick } from "vue";
 
+import "@/index";
+
 function createMockHost(): {
 	host: StudioHost;
 	triggerMounted: () => void;
@@ -150,7 +152,6 @@ describe("<nuxt-studio> custom element", () => {
 		const { host, triggerMounted, expandSidebar } = createMockHost();
 		globalThis.useStudioHost = () => host;
 
-		await import("@/index");
 		expect(customElements.get("nuxt-studio")).toBeDefined();
 
 		const el = document.createElement("nuxt-studio");
