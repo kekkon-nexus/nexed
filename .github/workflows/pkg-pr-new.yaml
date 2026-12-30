@@ -1,0 +1,22 @@
+name: Continuous Releases
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+      - run: bun ci
+
+      - run: bunx pkg-pr-new publish './packages/core' './packages/studio' --bun --compact
