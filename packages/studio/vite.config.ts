@@ -38,15 +38,17 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
 	resolve: {
 		tsconfigPaths: true,
 	},
-	build: {
-		lib: {
-			entry: "src/index.ts",
-			formats: ["es"],
-			fileName: "index",
+	pack: {
+		entry: ["src/index.ts"],
+		fixedExtension: false,
+		dts: {
+			generator: "tsrs",
+			tsrs: { runExternalCode: true },
 		},
 		sourcemap: true,
-		rolldownOptions: {
-			external: [
+		clean: true,
+		deps: {
+			neverBundle: [
 				"vue",
 				"@nexed/core",
 				"@floating-ui/dom",
@@ -54,6 +56,20 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
 				/^prosemirror-/u,
 			],
 		},
+		plugins: [
+			vue({
+				features: {
+					customElement: true,
+				},
+				template: {
+					compilerOptions: {
+						// Prevent createStaticVNode -> innerHTML so strict Trusted Types
+						// (createHTML rejecting "<") never blocks rendering.
+						hoistStatic: false,
+					},
+				},
+			}),
+		],
 	},
 	test: {
 		name: "@nexed/studio",

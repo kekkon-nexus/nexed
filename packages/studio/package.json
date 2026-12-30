@@ -22,7 +22,7 @@
 		"registry": "https://registry.npmjs.org/"
 	},
 	"scripts": {
-		"build": "vp build",
+		"build": "vp pack",
 		"prepack": "bun run build && bun ../../scripts/publish-config.ts",
 		"postpack": "bun ../../scripts/publish-config.ts restore"
 	},
