@@ -31,6 +31,7 @@ import {
 	watch,
 } from "vue";
 
+import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import DocumentTree from "@/components/DocumentTree.vue";
 import PublishPanel from "@/components/PublishPanel.vue";
 import SchemaFieldInput from "@/components/SchemaFieldInput.vue";
@@ -144,14 +145,82 @@ async function handlePublish(message: string): Promise<void> {
 	}
 }
 
+interface PendingConfirmation {
+	title: string;
+	description: string;
+	confirmLabel: string;
+	onConfirm: () => Promise<void>;
+}
+
+const confirmDialog = ref<PendingConfirmation | undefined>();
+
+function requestConfirmation(config: PendingConfirmation): void {
+	confirmDialog.value = config;
+}
+
+function handleConfirmAction(): void {
+	const action = confirmDialog.value?.onConfirm;
+	confirmDialog.value = undefined;
+	action?.().catch(() => {});
+}
+
+async function handleCreateDocument(fsPath: string): Promise<void> {
+	const stem =
+		fsPath
+			.replace(/\.[^.]+$/u, "")
+			.split("/")
+			.at(-1) ?? "Untitled";
+	const initialContent = fsPath.endsWith(".json")
+		? "{}\n"
+		: `---\ntitle: ${stem}\n---\n`;
+	await draftStore.createDocument(fsPath, initialContent);
+	await refreshDocuments();
+	await selectDocument(fsPath);
+	activeTab.value = "fields";
+}
+
+async function handleRenameDocument(
+	oldFsPath: string,
+	newFsPath: string,
+): Promise<void> {
+	await draftStore.renameDocument(oldFsPath, newFsPath);
+	await refreshDocuments();
+	if (selectedFsPath.value === oldFsPath) {
+		await selectDocument(newFsPath);
+	}
+}
+
+function handleDeleteDocumentRequest(fsPath: string): void {
+	requestConfirmation({
+		title: "Delete document?",
+		description: `This will remove "${fsPath}" from the content database.`,
+		confirmLabel: "Delete",
+		onConfirm: async () => {
+			await draftStore.deleteDocument(fsPath);
+			if (selectedFsPath.value === fsPath) {
+				selectedFsPath.value = undefined;
+				selectedDoc.value = undefined;
+			}
+			await refreshDocuments();
+		},
+	});
+}
+
 async function handleRevert(fsPath: string): Promise<void> {
 	await draftStore.revertDocument(fsPath);
 	await refreshDocuments();
 }
 
-async function handleRevertAll(): Promise<void> {
-	await draftStore.revertAll();
-	await refreshDocuments();
+function handleRevertAll(): void {
+	requestConfirmation({
+		title: "Revert all changes?",
+		description: `This will discard all ${pending.value.length} pending change(s) and restore their original content.`,
+		confirmLabel: "Revert all",
+		onConfirm: async () => {
+			await draftStore.revertAll();
+			await refreshDocuments();
+		},
+	});
 }
 
 const {
@@ -166,6 +235,15 @@ const {
 } = useLiveWysiwyg(host, draftStore, liveEdit, toolbarRef, (fsPath) => {
 	selectDocument(fsPath).catch(() => {});
 });
+
+function handleRemoveBlockRequest(): void {
+	requestConfirmation({
+		title: "Delete block?",
+		description: "This will remove the selected content block from the page.",
+		confirmLabel: "Delete block",
+		onConfirm: () => removeActiveBlock(),
+	});
+}
 
 const activeMarkValues = computed<("strong" | "em" | "code")[]>(() => {
 	const marks: ("strong" | "em" | "code")[] = [];
@@ -334,6 +412,9 @@ onUnmounted(() => {
 								:items="tree"
 								:selected-fs-path
 								@select="handleTreeSelect"
+								@create="handleCreateDocument"
+								@rename="handleRenameDocument"
+								@delete="handleDeleteDocumentRequest"
 							/>
 						</TabsContent>
 
@@ -486,12 +567,25 @@ onUnmounted(() => {
 				</ToolbarButton>
 				<ToolbarButton
 					class="nx-btn nx-btn-xs nx-btn-danger"
-					@click="removeActiveBlock"
+					@click="handleRemoveBlockRequest"
 				>
 					Delete
 				</ToolbarButton>
 			</ToolbarRoot>
 		</div>
+
+		<ConfirmDialog
+			:open="confirmDialog !== undefined"
+			:title="confirmDialog?.title ?? ''"
+			:description="confirmDialog?.description ?? ''"
+			:confirm-label="confirmDialog?.confirmLabel"
+			@update:open="
+				(open) => {
+					if (!open) confirmDialog = undefined;
+				}
+			"
+			@confirm="handleConfirmAction"
+		/>
 	</div>
 </template>
 
@@ -969,6 +1063,79 @@ onUnmounted(() => {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25rem;
+}
+
+.nx-tree-toolbar {
+	margin-block-end: 0.5rem;
+}
+
+.nx-tree-form {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.nx-input-xs {
+	padding-block: 0.1875rem;
+	padding-inline: 0.375rem;
+	font-size: 0.75rem;
+}
+
+.nx-tree-name {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.nx-tree-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.1875rem;
+	margin-inline-start: auto;
+}
+
+.nx-dialog-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: calc(infinity);
+	background: rgb(0 0 0 / 0.45);
+}
+
+.nx-dialog-content {
+	position: fixed;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	translate: -50% -50%;
+	z-index: calc(infinity);
+	inline-size: min(22rem, calc(100vw - 2rem));
+	padding: 1rem;
+	border: 1px solid var(--_nx-border);
+	border-radius: 0.5rem;
+	background: var(--_nx-bg);
+	color: var(--_nx-fg);
+	box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.28);
+}
+
+.nx-dialog-title {
+	margin: 0 0 0.375rem;
+	font-size: 0.9375rem;
+	font-weight: 600;
+}
+
+.nx-dialog-desc {
+	margin: 0 0 1rem;
+	color: var(--_nx-fg-muted);
+	font-size: 0.8125rem;
+	line-height: 1.4;
+}
+
+.nx-dialog-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5rem;
 }
 
 .nx-toolbar-sep {
