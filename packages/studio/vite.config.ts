@@ -50,6 +50,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
 		sourcemap: true,
 		clean: true,
 		plugins: [
+			// shortcut: skips CSS minification and PostCSS for .ce.vue styles, remove once tsdown supports ?inline CSS imports
 			{
 				name: "studio-ce-inline-styles",
 				resolveId(source) {
