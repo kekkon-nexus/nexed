@@ -1,7 +1,9 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite-plus";
+import { parse } from "vue/compiler-sfc";
 
 const config: ReturnType<typeof defineConfig> = defineConfig({
 	plugins: [
@@ -47,16 +49,37 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
 		},
 		sourcemap: true,
 		clean: true,
-		deps: {
-			neverBundle: [
-				"vue",
-				"@nexed/core",
-				"@floating-ui/dom",
-				"reka-ui",
-				/^prosemirror-/u,
-			],
-		},
 		plugins: [
+			// shortcut: skips CSS minification and PostCSS for .ce.vue styles, remove once tsdown supports ?inline CSS imports
+			{
+				name: "studio-ce-inline-styles",
+				resolveId(source) {
+					const match = /^([^?]+)\?vue&type=style&index=(\d+)&.*inline/u.exec(
+						source,
+					);
+					if (match?.[1] && match[2]) {
+						return `\0studio-ce-style:${match[1]}:${match[2]}`;
+					}
+					return;
+				},
+				load(id) {
+					if (!id.startsWith("\0studio-ce-style:")) {
+						return;
+					}
+					const rest = id.slice("\0studio-ce-style:".length);
+					const sep = rest.lastIndexOf(":");
+					const filename = rest.slice(0, sep);
+					const index = Number(rest.slice(sep + 1));
+					const source = fs.readFileSync(filename, "utf8");
+					const { descriptor } = parse(source, { filename });
+					const css = descriptor.styles[index]?.content ?? "";
+					return {
+						code: `export default ${JSON.stringify(css)};`,
+						map: { mappings: "" },
+						moduleType: "js",
+					};
+				},
+			},
 			vue({
 				features: {
 					customElement: true,
