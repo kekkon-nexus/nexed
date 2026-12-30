@@ -18,7 +18,7 @@
 			"@kekkon-nexus/config": "^4.5.0",
 			"@types/bun": "latest",
 			"@vitejs/plugin-vue": "^6.0.10",
-			"happy-dom": "^20.0.0",
+			"happy-dom": "^21.0.4",
 			"prosemirror-commands": "^1.7.3",
 			"prosemirror-history": "^1.5.3",
 			"prosemirror-keymap": "^1.2.3",
