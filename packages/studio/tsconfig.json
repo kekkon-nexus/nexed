@@ -1,0 +1,11 @@
+{
+	"$schema": "https://www.schemastore.org/tsconfig",
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"paths": {
+			"@/*": ["./src/*"]
+		}
+	},
+	"contentMappers": [{ "package": "vize", "extensions": [".vue"] }],
+	"references": [{ "path": "../core" }]
+}

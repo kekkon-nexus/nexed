@@ -1,0 +1,54 @@
+{
+	"name": "nexed",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"workspaces": {
+		"packages": [
+			"packages/*"
+		],
+		"catalog": {
+			"@commitlint/cli": "^21.3.0",
+			"@kekkon-nexus/config": "^4.5.0",
+			"@types/bun": "latest",
+			"@vitejs/plugin-vue": "^6.0.10",
+			"happy-dom": "^20.0.0",
+			"vite": "npm:@voidzero-dev/vite-plus-core@^8.4.5000",
+			"vite-plus": "^1.12.0",
+			"vize": "^1.0.0-alpha.4",
+			"vue": "^3.5.45"
+		}
+	},
+	"type": "module",
+	"scripts": {
+		"prepare": "vp config --no-agent",
+		"fmt": "vp fmt",
+		"lint": "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp lint",
+		"check": "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check",
+		"test": "vp test run",
+		"build": "vpr --recursive build"
+	},
+	"devDependencies": {
+		"@commitlint/cli": "catalog:",
+		"@kekkon-nexus/config": "catalog:",
+		"@types/bun": "catalog:",
+		"@vitejs/plugin-vue": "catalog:",
+		"happy-dom": "catalog:",
+		"vite-plus": "catalog:",
+		"vize": "catalog:",
+		"vue": "catalog:"
+	},
+	"overrides": {
+		"vite": "catalog:"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "bun",
+			"version": ">=1.5",
+			"onFail": "download"
+		}
+	},
+	"engines": {
+		"node": ">=24.14"
+	}
+}

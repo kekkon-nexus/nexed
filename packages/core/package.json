@@ -1,0 +1,29 @@
+{
+	"name": "@nexed/core",
+	"version": "0.0.0",
+	"description": "Core host bridge, schema parser, Comark mapper, and GitHub publisher for nexed",
+	"license": "MIT",
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"publishConfig": {
+		"exports": {
+			".": {
+				"types": "./dist/index.d.ts",
+				"default": "./dist/index.js"
+			}
+		},
+		"access": "public",
+		"provenance": true,
+		"registry": "https://registry.npmjs.org/"
+	},
+	"scripts": {
+		"build": "vp pack",
+		"prepack": "bun run build && bun ../../scripts/publish-config.ts",
+		"postpack": "bun ../../scripts/publish-config.ts restore"
+	}
+}
