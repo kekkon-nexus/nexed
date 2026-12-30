@@ -1,5 +1,13 @@
 <script setup lang="ts">
 import { createDefaultValue, type SchemaField } from "@nexed/core";
+import {
+	CollapsibleContent,
+	CollapsibleRoot,
+	CollapsibleTrigger,
+	Label,
+	SwitchRoot,
+	SwitchThumb,
+} from "reka-ui";
 import { computed, useId } from "vue";
 
 defineOptions({ name: "SchemaFieldInput" });
@@ -57,9 +65,8 @@ function onNumberInput(event: Event): void {
 	model.value = target.value === "" ? undefined : Number(target.value);
 }
 
-function onBooleanInput(event: Event): void {
-	const target = event.target as HTMLInputElement;
-	model.value = target.checked;
+function onBooleanChange(checked: boolean): void {
+	model.value = checked;
 }
 
 function updateObjectChild(key: string, value: unknown): void {
@@ -119,19 +126,22 @@ function formatDateValue(value: unknown): string {
 <template>
 	<div class="nx-field">
 		<template v-if="field.kind === 'boolean'">
-			<label
-				class="nx-checkbox-row"
-				:for="inputId"
-			>
-				<input
+			<div class="nx-switch-row">
+				<SwitchRoot
 					:id="inputId"
-					type="checkbox"
-					class="nx-checkbox"
-					:checked="Boolean(model)"
-					@change="onBooleanInput"
-				/>
-				<span class="nx-label">{{ field.label }}</span>
-			</label>
+					class="nx-switch"
+					:model-value="Boolean(model)"
+					@update:model-value="onBooleanChange"
+				>
+					<SwitchThumb class="nx-switch-thumb" />
+				</SwitchRoot>
+				<Label
+					class="nx-label nx-switch-label"
+					:for="inputId"
+				>
+					{{ field.label }}
+				</Label>
+			</div>
 			<p
 				v-if="field.description"
 				class="nx-desc"
@@ -141,22 +151,35 @@ function formatDateValue(value: unknown): string {
 		</template>
 
 		<template v-else-if="field.kind === 'object'">
-			<fieldset class="nx-group">
-				<legend class="nx-group-legend">{{ field.label }}</legend>
-				<p
-					v-if="field.description"
-					class="nx-desc"
-				>
-					{{ field.description }}
-				</p>
-				<SchemaFieldInput
-					v-for="child in field.fields ?? []"
-					:key="child.key"
-					:field="child"
-					:model-value="objectValue[child.key]"
-					@update:model-value="updateObjectChild(child.key, $event)"
-				/>
-			</fieldset>
+			<CollapsibleRoot
+				v-slot="{ open }"
+				:default-open="true"
+				class="nx-group"
+			>
+				<CollapsibleTrigger class="nx-group-trigger">
+					<span
+						class="nx-tree-caret"
+						aria-hidden="true"
+						>{{ open ? "▾" : "▸" }}</span
+					>
+					<span>{{ field.label }}</span>
+				</CollapsibleTrigger>
+				<CollapsibleContent class="nx-group-content">
+					<p
+						v-if="field.description"
+						class="nx-desc"
+					>
+						{{ field.description }}
+					</p>
+					<SchemaFieldInput
+						v-for="child in field.fields ?? []"
+						:key="child.key"
+						:field="child"
+						:model-value="objectValue[child.key]"
+						@update:model-value="updateObjectChild(child.key, $event)"
+					/>
+				</CollapsibleContent>
+			</CollapsibleRoot>
 		</template>
 
 		<template v-else-if="field.kind === 'array'">
@@ -226,7 +249,7 @@ function formatDateValue(value: unknown): string {
 		</template>
 
 		<template v-else>
-			<label
+			<Label
 				class="nx-label"
 				:for="inputId"
 			>
@@ -243,7 +266,7 @@ function formatDateValue(value: unknown): string {
 				>
 					{{ field.kind }}
 				</span>
-			</label>
+			</Label>
 			<p
 				v-if="field.description"
 				class="nx-desc"
@@ -285,6 +308,7 @@ function formatDateValue(value: unknown): string {
 				:value="typeof model === 'number' ? model : ''"
 				@input="onNumberInput"
 			/>
+			<!-- Native date input is intentionally kept over Reka UI DatePicker: it respects CSS color-scheme and avoids @internationalized/date bundle overhead. -->
 			<input
 				v-else-if="field.kind === 'date'"
 				:id="inputId"
