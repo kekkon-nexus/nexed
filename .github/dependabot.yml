@@ -1,0 +1,38 @@
+version: 2
+
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: daily
+    commit-message:
+      prefix: "build(deps)"
+      prefix-development: "build(deps-dev)"
+    groups:
+      prosemirror:
+        patterns:
+          - "prosemirror-*"
+      vue:
+        patterns:
+          - "vue"
+          - "@vitejs/plugin-vue"
+          - "reka-ui"
+          - "vize"
+      commitlint:
+        patterns:
+          - "*commitlint*"
+      voidzero:
+        patterns:
+          - "ox*"
+          - "vite-plus"
+          - "@voidzero-dev/*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns: ["*"]
