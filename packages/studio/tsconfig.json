@@ -3,7 +3,7 @@
 	"extends": "../../tsconfig.json",
 	"compilerOptions": {
 		"paths": {
-			"@/*": ["./src/*"]
+			"@/*": ["./src/*", "../core/src/*"]
 		}
 	},
 	"contentMappers": [{ "package": "vize", "extensions": [".vue"] }],
