@@ -8,6 +8,7 @@ import {
 	type DatabaseItem,
 	type DocumentTreeNode as TreeNodeData,
 	type DraftEntry,
+	type DraftSaveStatus,
 	type SchemaField,
 } from "@nexed/core";
 import {
@@ -52,6 +53,7 @@ const documents = shallowRef<DatabaseItem[]>([]);
 const selectedFsPath = ref<string | undefined>();
 const selectedDoc = shallowRef<DatabaseItem | undefined>();
 const pending = shallowRef<DraftEntry[]>([]);
+const saveStatus = shallowRef<DraftSaveStatus>(draftStore.getSaveStatus());
 
 const publishing = ref(false);
 const publishError = ref<string | undefined>();
@@ -202,8 +204,23 @@ watch(
 	{ flush: "post" },
 );
 
+const devStatusText = computed<string>(() => {
+	const status = saveStatus.value;
+	if (status.state === "saving") {
+		return status.fsPath ? `Saving ${status.fsPath}...` : "Saving...";
+	}
+	if (status.state === "saved") {
+		return status.fsPath ? `Saved ${status.fsPath} to disk` : "Saved to disk";
+	}
+	if (status.state === "error") {
+		return `Save failed: ${status.error ?? "Unknown error"}`;
+	}
+	return "Local dev — edits write directly to disk";
+});
+
 const unsubscribeDrafts = draftStore.subscribe(() => {
 	pending.value = draftStore.listPending();
+	saveStatus.value = draftStore.getSaveStatus();
 });
 
 onMounted(() => {
@@ -269,7 +286,14 @@ onUnmounted(() => {
 			aria-label="nexed editor sidebar"
 		>
 			<header class="nx-header">
-				<span class="nx-brand">nexed</span>
+				<div class="nx-brand-group">
+					<span class="nx-brand">nexed</span>
+					<span
+						v-if="host.meta.dev"
+						class="nx-badge nx-badge-dev"
+						>Dev</span
+					>
+				</div>
 				<div class="nx-header-actions">
 					<button
 						type="button"
@@ -290,6 +314,20 @@ onUnmounted(() => {
 					</button>
 				</div>
 			</header>
+
+			<div
+				v-if="host.meta.dev"
+				class="nx-dev-status"
+				:data-state="saveStatus.state"
+				role="status"
+				aria-live="polite"
+			>
+				<span
+					class="nx-dev-dot"
+					aria-hidden="true"
+				/>
+				<span class="nx-dev-status-text">{{ devStatusText }}</span>
+			</div>
 
 			<TabsRoot
 				v-model="activeTab"
@@ -368,6 +406,7 @@ onUnmounted(() => {
 						<TabsContent value="publish">
 							<PublishPanel
 								:dev="host.meta.dev"
+								:save-status
 								:pending
 								:publishing
 								:error="publishError"
@@ -581,10 +620,55 @@ onUnmounted(() => {
 	border-block-end: 1px solid var(--_nx-border);
 }
 
+.nx-brand-group {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
 .nx-brand {
 	font-weight: 700;
 	font-size: 0.875rem;
 	letter-spacing: -0.01em;
+}
+
+.nx-badge-dev {
+	color: var(--_nx-accent);
+	border-color: var(--_nx-accent);
+}
+
+.nx-dev-status {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	padding-block: 0.375rem;
+	padding-inline: 0.75rem;
+	border-block-end: 1px solid var(--_nx-border);
+	background: var(--_nx-bg-subtle);
+	color: var(--_nx-fg-muted);
+	font-size: 0.75rem;
+}
+
+.nx-dev-status[data-state="saved"] {
+	color: var(--_nx-accent);
+}
+
+.nx-dev-status[data-state="error"] {
+	color: var(--_nx-danger);
+}
+
+.nx-dev-dot {
+	flex-shrink: 0;
+	inline-size: 0.4375rem;
+	block-size: 0.4375rem;
+	border-radius: calc(infinity * 1px);
+	background: currentcolor;
+}
+
+.nx-dev-status-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .nx-header-actions {

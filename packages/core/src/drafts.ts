@@ -9,10 +9,20 @@ export interface DraftEntry {
 	document?: DatabaseItem;
 }
 
+export type DraftSaveState = "idle" | "saving" | "saved" | "error";
+
+export interface DraftSaveStatus {
+	state: DraftSaveState;
+	fsPath?: string;
+	savedAt?: number;
+	error?: string;
+}
+
 export class DraftStore {
 	private readonly host: StudioHost;
 	private readonly entries = new Map<string, DraftEntry>();
 	private readonly listeners = new Set<() => void>();
+	private saveStatus: DraftSaveStatus = { state: "idle" };
 
 	constructor(host: StudioHost) {
 		this.host = host;
@@ -29,6 +39,10 @@ export class DraftStore {
 		for (const listener of this.listeners) {
 			listener();
 		}
+	}
+
+	getSaveStatus(): DraftSaveStatus {
+		return this.saveStatus;
 	}
 
 	getStatuses(): Map<string, DraftStatus> {
@@ -51,34 +65,54 @@ export class DraftStore {
 		const existing = this.entries.get(fsPath);
 		let originalContent = existing?.originalContent;
 
-		if (!existing) {
-			const originalDoc = await this.host.document.db.get(fsPath);
-			originalContent = originalDoc
-				? ((await this.host.document.generate.contentFromDocument(
-						originalDoc,
-					)) ?? undefined)
-				: undefined;
-		}
-
-		await this.host.document.db.upsert(fsPath, nextDoc);
-		const currentContent =
-			(await this.host.document.generate.contentFromDocument(nextDoc)) ??
-			undefined;
-
-		if (originalContent !== undefined && currentContent === originalContent) {
-			this.entries.delete(fsPath);
-		} else {
-			this.entries.set(fsPath, {
-				fsPath,
-				status: existing?.status === "created" ? "created" : "updated",
-				originalContent,
-				currentContent,
-				document: nextDoc,
-			});
-		}
-
-		await this.host.app.requestRerender();
+		this.saveStatus = { state: "saving", fsPath };
 		this.notify();
+
+		try {
+			if (!this.host.meta.dev && !existing) {
+				const originalDoc = await this.host.document.db.get(fsPath);
+				originalContent = originalDoc
+					? ((await this.host.document.generate.contentFromDocument(
+							originalDoc,
+						)) ?? undefined)
+					: undefined;
+			}
+
+			await this.host.document.db.upsert(fsPath, nextDoc);
+
+			if (!this.host.meta.dev) {
+				const currentContent =
+					(await this.host.document.generate.contentFromDocument(nextDoc)) ??
+					undefined;
+
+				if (
+					originalContent !== undefined &&
+					currentContent === originalContent
+				) {
+					this.entries.delete(fsPath);
+				} else {
+					this.entries.set(fsPath, {
+						fsPath,
+						status: existing?.status === "created" ? "created" : "updated",
+						originalContent,
+						currentContent,
+						document: nextDoc,
+					});
+				}
+			}
+
+			await this.host.app.requestRerender();
+			this.saveStatus = { state: "saved", fsPath, savedAt: Date.now() };
+			this.notify();
+		} catch (error) {
+			this.saveStatus = {
+				state: "error",
+				fsPath,
+				error: error instanceof Error ? error.message : String(error),
+			};
+			this.notify();
+			throw error;
+		}
 	}
 
 	async revertDocument(fsPath: string): Promise<void> {
