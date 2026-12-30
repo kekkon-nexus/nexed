@@ -1,11 +1,29 @@
 import {
+	autoUpdate,
+	computePosition,
+	flip,
+	offset,
+	shift,
+} from "@floating-ui/dom";
+import {
+	comarkChildrenToProseMirrorDoc,
+	comarkSchema,
 	deleteComarkBlock,
+	domToComarkChildren,
+	getNodeChildren,
+	isMarkActive,
 	resolveBlockFromTarget,
-	updateComarkBlock,
+	updateComarkBlockFromProseMirror,
+	type ComarkMarkName,
 	type ComarkTree,
 	type DraftStore,
 	type StudioHost,
 } from "@nexed/core";
+import { baseKeymap, toggleMark } from "prosemirror-commands";
+import { history, redo, undo } from "prosemirror-history";
+import { keymap } from "prosemirror-keymap";
+import { EditorState } from "prosemirror-state";
+import { EditorView } from "prosemirror-view";
 import { onUnmounted, ref, watch, type Ref } from "vue";
 
 export interface ActiveBlockEdit {
@@ -13,82 +31,180 @@ export interface ActiveBlockEdit {
 	contentId: string;
 	index: number;
 	element: HTMLElement;
-	rect: { top: number; left: number; width: number };
+	editorHost: HTMLElement;
 }
 
-const STYLE_ATTR = "data-nexed-wysiwyg";
+export interface ActiveMarkStates {
+	strong: boolean;
+	em: boolean;
+	code: boolean;
+}
+
+export interface ToolbarPosition {
+	x: number;
+	y: number;
+}
+
+export interface LiveWysiwygControls {
+	activeEdit: Ref<ActiveBlockEdit | undefined>;
+	activeMarks: Ref<ActiveMarkStates>;
+	toolbarPosition: Ref<ToolbarPosition>;
+	commitActiveEdit: () => Promise<void>;
+	cancelActiveEdit: () => void;
+	removeActiveBlock: () => Promise<void>;
+	toggleFormat: (
+		markName: Extract<ComarkMarkName, "strong" | "em" | "code">,
+	) => void;
+	undoEdit: () => void;
+	redoEdit: () => void;
+}
 
 const WYSIWYG_STYLES = `
-body[data-nexed-live-edit="true"] [data-content-id] > *:not(style):not(script) {
+body[data-nexed-live-edit="true"] [data-content-id] > *:not(style):not(script):not([data-nexed-editing]) {
 	outline: 1px dashed rgba(16, 185, 129, 0.35);
 	outline-offset: 2px;
 	cursor: text;
 	transition: outline-color 0.12s ease;
 }
-body[data-nexed-live-edit="true"] [data-content-id] > *:not(style):not(script):hover {
+body[data-nexed-live-edit="true"] [data-content-id] > *:not(style):not(script):not([data-nexed-editing]):hover {
 	outline: 2px solid rgba(16, 185, 129, 0.85);
 }
 [data-nexed-editing="true"] {
-	outline: 2px solid #10b981 !important;
+	outline: 2px solid #10b981;
 	outline-offset: 3px;
 	border-radius: 4px;
 }
+[data-nexed-editing="true"] .ProseMirror {
+	outline: none;
+	white-space: pre-wrap;
+}
 `;
 
-function ensureStyleElement(): void {
-	if (document.querySelector(`style[${STYLE_ATTR}]`)) {
-		return;
+let adoptedSheet: CSSStyleSheet | undefined;
+
+function attachPageStyles(): void {
+	if (
+		typeof CSSStyleSheet !== "undefined" &&
+		"adoptedStyleSheets" in document
+	) {
+		if (!adoptedSheet) {
+			adoptedSheet = new CSSStyleSheet();
+			adoptedSheet.replaceSync(WYSIWYG_STYLES);
+		}
+		if (!document.adoptedStyleSheets.includes(adoptedSheet)) {
+			document.adoptedStyleSheets = [
+				...document.adoptedStyleSheets,
+				adoptedSheet,
+			];
+		}
 	}
-	const style = document.createElement("style");
-	style.setAttribute(STYLE_ATTR, "");
-	style.textContent = WYSIWYG_STYLES;
-	document.head.append(style);
 }
 
-function removeStyleElement(): void {
-	document.querySelector(`style[${STYLE_ATTR}]`)?.remove();
-}
-
-export interface LiveWysiwygControls {
-	activeEdit: Ref<ActiveBlockEdit | undefined>;
-	commitActiveEdit: () => Promise<void>;
-	removeActiveBlock: () => Promise<void>;
-	wrapSelection: (tagName: "strong" | "em" | "code") => void;
+function detachPageStyles(): void {
+	if (adoptedSheet && "adoptedStyleSheets" in document) {
+		document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+			(sheet) => sheet !== adoptedSheet,
+		);
+	}
 }
 
 export function useLiveWysiwyg(
 	host: StudioHost,
 	draftStore: DraftStore,
 	enabled: Ref<boolean>,
+	toolbarRef: Ref<HTMLElement | undefined>,
 	onSelectDocument: (fsPath: string) => void,
 ): LiveWysiwygControls {
 	const activeEdit = ref<ActiveBlockEdit | undefined>();
+	const activeMarks = ref<ActiveMarkStates>({
+		strong: false,
+		em: false,
+		code: false,
+	});
+	const toolbarPosition = ref<ToolbarPosition>({ x: 8, y: 8 });
 
-	function updateRect(): void {
-		const current = activeEdit.value;
-		if (!current) {
+	let view: EditorView | undefined;
+	let stopAutoUpdate: (() => void) | undefined;
+
+	function syncActiveMarks(state: EditorState): void {
+		activeMarks.value = {
+			strong: isMarkActive(state, "strong"),
+			em: isMarkActive(state, "em"),
+			code: isMarkActive(state, "code"),
+		};
+	}
+
+	function stopPositioning(): void {
+		stopAutoUpdate?.();
+		stopAutoUpdate = undefined;
+	}
+
+	function startPositioning(reference: HTMLElement): void {
+		stopPositioning();
+		const floating = toolbarRef.value;
+		if (!floating) {
+			const rect = reference.getBoundingClientRect();
+			toolbarPosition.value = {
+				x: Math.max(8, rect.left),
+				y: Math.max(8, rect.top - 44),
+			};
 			return;
 		}
-		const r = current.element.getBoundingClientRect();
-		current.rect = { top: r.top, left: r.left, width: r.width };
+		async function updatePosition(): Promise<void> {
+			if (!floating) {
+				return;
+			}
+			const { x, y } = await computePosition(reference, floating, {
+				placement: "top-start",
+				strategy: "fixed",
+				middleware: [offset(8), flip(), shift({ padding: 8 })],
+			});
+			toolbarPosition.value = { x, y };
+		}
+		stopAutoUpdate = autoUpdate(reference, floating, () => {
+			updatePosition().catch(() => {});
+		});
+	}
+
+	function teardownEditor(): void {
+		stopPositioning();
+		const current = activeEdit.value;
+		if (view) {
+			view.destroy();
+			view = undefined;
+		}
+		if (current) {
+			current.editorHost.remove();
+			current.element.hidden = false;
+		}
+		activeEdit.value = undefined;
+		activeMarks.value = { strong: false, em: false, code: false };
 	}
 
 	async function commitActiveEdit(): Promise<void> {
 		const current = activeEdit.value;
-		if (!current) {
+		const pmDoc = view?.state.doc;
+		if (!current || !pmDoc) {
+			teardownEditor();
 			return;
 		}
-		const { fsPath, index, element } = current;
-		element.removeAttribute("contenteditable");
-		element.removeAttribute("data-nexed-editing");
-		activeEdit.value = undefined;
+		const { fsPath, index } = current;
+		teardownEditor();
 
 		const doc = await host.document.db.get(fsPath);
 		if (!doc?.body || !("nodes" in doc.body)) {
 			return;
 		}
-		const nextBody = updateComarkBlock(doc.body as ComarkTree, index, element);
+		const nextBody = updateComarkBlockFromProseMirror(
+			doc.body as ComarkTree,
+			index,
+			pmDoc,
+		);
 		await draftStore.updateDocument(fsPath, { ...doc, body: nextBody });
+	}
+
+	function cancelActiveEdit(): void {
+		teardownEditor();
 	}
 
 	async function removeActiveBlock(): Promise<void> {
@@ -96,10 +212,8 @@ export function useLiveWysiwyg(
 		if (!current) {
 			return;
 		}
-		const { fsPath, index, element } = current;
-		element.removeAttribute("contenteditable");
-		element.removeAttribute("data-nexed-editing");
-		activeEdit.value = undefined;
+		const { fsPath, index } = current;
+		teardownEditor();
 
 		const doc = await host.document.db.get(fsPath);
 		if (!doc?.body || !("nodes" in doc.body)) {
@@ -109,28 +223,31 @@ export function useLiveWysiwyg(
 		await draftStore.updateDocument(fsPath, { ...doc, body: nextBody });
 	}
 
-	function wrapSelection(tagName: "strong" | "em" | "code"): void {
-		const selection = globalThis.getSelection();
-		if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+	function toggleFormat(
+		markName: Extract<ComarkMarkName, "strong" | "em" | "code">,
+	): void {
+		const markType = comarkSchema.marks[markName];
+		if (!view || !markType) {
 			return;
 		}
-		const range = selection.getRangeAt(0);
-		const current = activeEdit.value;
-		if (!current || !current.element.contains(range.commonAncestorContainer)) {
+		toggleMark(markType)(view.state, view.dispatch);
+		view.focus();
+	}
+
+	function undoEdit(): void {
+		if (!view) {
 			return;
 		}
-		const wrapper = document.createElement(tagName);
-		try {
-			range.surroundContents(wrapper);
-		} catch {
-			const fragment = range.extractContents();
-			wrapper.append(fragment);
-			range.insertNode(wrapper);
+		undo(view.state, view.dispatch);
+		view.focus();
+	}
+
+	function redoEdit(): void {
+		if (!view) {
+			return;
 		}
-		selection.removeAllRanges();
-		const nextRange = document.createRange();
-		nextRange.selectNodeContents(wrapper);
-		selection.addRange(nextRange);
+		redo(view.state, view.dispatch);
+		view.focus();
 	}
 
 	async function resolveFsPathByContentId(
@@ -149,8 +266,10 @@ export function useLiveWysiwyg(
 		if (!(target instanceof Element)) {
 			return;
 		}
-		// Ignore clicks inside the <nuxt-studio> custom element itself
 		if (target.closest("nuxt-studio")) {
+			return;
+		}
+		if (activeEdit.value?.editorHost.contains(target)) {
 			return;
 		}
 
@@ -183,74 +302,118 @@ export function useLiveWysiwyg(
 			return;
 		}
 
+		const dbDoc = await host.document.db.get(fsPath);
+		const comarkTree =
+			dbDoc?.body && "nodes" in dbDoc.body
+				? (dbDoc.body as ComarkTree)
+				: undefined;
+		const comarkNode = comarkTree?.nodes[resolved.index];
+		const initialChildren = comarkNode
+			? getNodeChildren(comarkNode)
+			: domToComarkChildren(resolved.blockElement);
+
 		event.preventDefault();
 		onSelectDocument(fsPath);
 
-		resolved.blockElement.setAttribute("contenteditable", "true");
-		resolved.blockElement.setAttribute("data-nexed-editing", "true");
-		resolved.blockElement.focus();
+		const editorHost = document.createElement(
+			resolved.blockElement.tagName.toLowerCase(),
+		);
+		editorHost.className = resolved.blockElement.className;
+		editorHost.setAttribute("data-nexed-editing", "true");
+		resolved.blockElement.after(editorHost);
+		resolved.blockElement.hidden = true;
 
-		const r = resolved.blockElement.getBoundingClientRect();
+		const strongMark = comarkSchema.marks["strong"];
+		const emMark = comarkSchema.marks["em"];
+		const codeMark = comarkSchema.marks["code"];
+
+		const state = EditorState.create({
+			doc: comarkChildrenToProseMirrorDoc(initialChildren),
+			plugins: [
+				history(),
+				keymap({
+					"Mod-z": undo,
+					"Mod-y": redo,
+					"Shift-Mod-z": redo,
+					...(strongMark ? { "Mod-b": toggleMark(strongMark) } : {}),
+					...(emMark ? { "Mod-i": toggleMark(emMark) } : {}),
+					...(codeMark ? { "Mod-e": toggleMark(codeMark) } : {}),
+					"Escape": () => {
+						commitActiveEdit().catch(() => {});
+						return true;
+					},
+				}),
+				keymap(baseKeymap),
+			],
+		});
+
+		view = new EditorView(editorHost, {
+			state,
+			dispatchTransaction(transaction) {
+				if (!view) {
+					return;
+				}
+				const nextState = view.state.apply(transaction);
+				view.updateState(nextState);
+				syncActiveMarks(nextState);
+			},
+		});
+
+		syncActiveMarks(state);
 		activeEdit.value = {
 			fsPath,
 			contentId,
 			index: resolved.index,
 			element: resolved.blockElement,
-			rect: { top: r.top, left: r.left, width: r.width },
+			editorHost,
 		};
+		view.focus();
+		startPositioning(editorHost);
 	}
 
 	function onDocumentClick(event: MouseEvent): void {
 		handleClick(event).catch(() => {});
 	}
 
-	function handleKeydown(event: KeyboardEvent): void {
-		if (!activeEdit.value) {
-			return;
+	watch(toolbarRef, () => {
+		if (activeEdit.value) {
+			startPositioning(activeEdit.value.editorHost);
 		}
-		if (event.key === "Escape") {
-			event.preventDefault();
-			commitActiveEdit().catch(() => {});
-		}
-	}
+	});
 
 	watch(
 		enabled,
 		(isEnabled) => {
 			if (isEnabled) {
 				document.body.setAttribute("data-nexed-live-edit", "true");
-				ensureStyleElement();
+				attachPageStyles();
 				document.addEventListener("click", onDocumentClick, true);
-				document.addEventListener("keydown", handleKeydown);
-				globalThis.addEventListener("scroll", updateRect, true);
-				globalThis.addEventListener("resize", updateRect);
 			} else {
 				commitActiveEdit().catch(() => {});
 				document.body.removeAttribute("data-nexed-live-edit");
-				removeStyleElement();
+				detachPageStyles();
 				document.removeEventListener("click", onDocumentClick, true);
-				document.removeEventListener("keydown", handleKeydown);
-				globalThis.removeEventListener("scroll", updateRect, true);
-				globalThis.removeEventListener("resize", updateRect);
 			}
 		},
 		{ immediate: true },
 	);
 
 	onUnmounted(() => {
-		commitActiveEdit().catch(() => {});
+		teardownEditor();
 		document.body.removeAttribute("data-nexed-live-edit");
-		removeStyleElement();
+		detachPageStyles();
 		document.removeEventListener("click", onDocumentClick, true);
-		document.removeEventListener("keydown", handleKeydown);
-		globalThis.removeEventListener("scroll", updateRect, true);
-		globalThis.removeEventListener("resize", updateRect);
 	});
 
 	return {
 		activeEdit,
+		activeMarks,
+		toolbarPosition,
 		commitActiveEdit,
+		cancelActiveEdit,
 		removeActiveBlock,
-		wrapSelection,
+		toggleFormat,
+		undoEdit,
+		redoEdit,
 	};
 }
