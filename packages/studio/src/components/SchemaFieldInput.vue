@@ -8,7 +8,9 @@ import {
 	SwitchRoot,
 	SwitchThumb,
 } from "reka-ui";
-import { computed, useId } from "vue";
+import { computed, ref, useId } from "vue";
+
+import MediaPickerModal from "@/components/MediaPickerModal.vue";
 
 const props = defineProps<{
 	field: SchemaField;
@@ -19,6 +21,7 @@ const model = defineModel<unknown>();
 defineOptions({ name: "SchemaFieldInput" });
 
 const inputId = useId();
+const mediaOpen = ref(false);
 
 const objectValue = computed<Record<string, unknown>>(() => {
 	const value = model.value;
@@ -321,6 +324,32 @@ function formatDateValue(value: unknown): string {
 				:value="formatDateValue(model)"
 				@input="onTextInput"
 			/>
+			<div
+				v-else-if="field.kind === 'media'"
+				class="nx-media-input-row"
+			>
+				<input
+					:id="inputId"
+					type="text"
+					class="nx-input"
+					:required="field.required"
+					:value="typeof model === 'string' ? model : ''"
+					@input="onTextInput"
+				/>
+				<button
+					type="button"
+					class="nx-btn nx-btn-sm"
+					@click="mediaOpen = true"
+				>
+					Browse
+				</button>
+				<MediaPickerModal
+					:open="mediaOpen"
+					:selected="typeof model === 'string' ? model : undefined"
+					@update:open="mediaOpen = $event"
+					@select="model = $event"
+				/>
+			</div>
 			<input
 				v-else
 				:id="inputId"

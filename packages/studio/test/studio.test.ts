@@ -1,6 +1,8 @@
-import type { DatabaseItem, StudioHost } from "@nexed/core";
+import type { DatabaseItem, MediaItem, StudioHost } from "@nexed/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { nextTick } from "vue";
+
+import "@/index";
 
 function createMockHost(): {
 	host: StudioHost;
@@ -19,6 +21,17 @@ function createMockHost(): {
 				title: "Welcome",
 				description: "Initial description",
 				body: { nodes: [["p", {}, "Hello world"]] },
+			},
+		],
+	]);
+	const medias = new Map<string, MediaItem>([
+		[
+			"images/hero.png",
+			{
+				id: "images/hero.png",
+				fsPath: "images/hero.png",
+				path: "/images/hero.png",
+				extension: "png",
 			},
 		],
 	]);
@@ -93,6 +106,18 @@ function createMockHost(): {
 				contentFromDocument: (doc) => Promise.resolve(JSON.stringify(doc)),
 			},
 		},
+		media: {
+			get: (fsPath) => Promise.resolve(medias.get(fsPath)),
+			list: () => Promise.resolve([...medias.values()]),
+			upsert: (fsPath, media) => {
+				medias.set(fsPath, media);
+				return Promise.resolve();
+			},
+			delete: (fsPath) => {
+				medias.delete(fsPath);
+				return Promise.resolve();
+			},
+		},
 		collection: {
 			getByFsPath: () => ({
 				name: "home",
@@ -112,6 +137,12 @@ function createMockHost(): {
 									type: "string",
 									$content: {
 										editor: { input: "textarea", label: "Description" },
+									},
+								},
+								cover: {
+									type: "string",
+									$content: {
+										editor: { input: "media", label: "Cover" },
 									},
 								},
 							},
@@ -150,7 +181,6 @@ describe("<nuxt-studio> custom element", () => {
 		const { host, triggerMounted, expandSidebar } = createMockHost();
 		globalThis.useStudioHost = () => host;
 
-		await import("@/index");
 		expect(customElements.get("nuxt-studio")).toBeDefined();
 
 		const el = document.createElement("nuxt-studio");
@@ -169,5 +199,40 @@ describe("<nuxt-studio> custom element", () => {
 		expect(expandSidebar).toHaveBeenCalledTimes(1);
 		const inputs = el.shadowRoot?.querySelectorAll("input, textarea");
 		expect(inputs?.length).toBeGreaterThanOrEqual(2);
+	});
+
+	it("opens Shadow DOM media picker modal and selects media from host.media", async () => {
+		const { host, triggerMounted, upserts } = createMockHost();
+		globalThis.useStudioHost = () => host;
+
+		const el = document.createElement("nuxt-studio");
+		document.body.append(el);
+		await nextTick();
+
+		triggerMounted();
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		await nextTick();
+
+		el.shadowRoot?.querySelector<HTMLButtonElement>(".nx-fab")?.click();
+		await nextTick();
+
+		const browseBtn = [
+			...(el.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") ?? []),
+		].find((btn) => btn.textContent.trim() === "Browse");
+		expect(browseBtn).toBeDefined();
+		browseBtn?.click();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		await nextTick();
+
+		const mediaBtn =
+			el.shadowRoot?.querySelector<HTMLButtonElement>(".nx-media-select");
+		expect(mediaBtn).not.toBeNull();
+		expect(mediaBtn?.textContent).toContain("images/hero.png");
+		mediaBtn?.click();
+
+		await new Promise((resolve) => setTimeout(resolve, 240));
+		await nextTick();
+
+		expect(upserts.at(-1)?.doc["cover"]).toBe("/images/hero.png");
 	});
 });
