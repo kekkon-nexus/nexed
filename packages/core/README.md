@@ -1,0 +1,35 @@
+# @nexed/core
+
+[![@nexed/core][npm-img]][npm-url]
+[![CI][ci-img]][ci-url]
+[![License][license-img]](../../LICENSE)
+
+Core host bridge, JSON Schema parser, Comark/ProseMirror mapper, draft store, and GitHub publisher for [nexed](https://github.com/kekkon-nexus/nexed).
+
+## Install
+
+```sh
+bun add @nexed/core
+```
+
+Most users only need [`@nexed/studio`](../studio) instead of installing this directly.
+
+## Exports
+
+- **Host bridge**: `getStudioHost`, `isStudioHostAvailable`, and TypeScript types (`StudioHost`, `CollectionInfo`, `DatabaseItem`, `ComarkTree`, `Repository`, `StudioUser`)
+- **Schema parser**: `extractSchemaFields`, `createDefaultValue`, `humanizeKey` (reads `@nuxt/content` `$ref`, `definitions`, and `$content.editor` metadata)
+- **Comark & ProseMirror**: `comarkSchema`, `comarkChildrenToProseMirrorDoc`, `proseMirrorDocToComarkChildren`, `updateComarkBlockFromProseMirror`, `isMarkActive`, `resolveBlockFromTarget`, `domToComarkChildren`, `updateComarkBlock`, `insertComarkBlock`, `deleteComarkBlock`
+- **Tree & drafts**: `buildDocumentTree`, `DraftStore`
+- **Publishing**: `publishToGitHub` (GitHub Git Data API)
+
+## License
+
+[MIT](../../LICENSE) © Ryan Suhartanto
+
+<!-- Badges -->
+
+[npm-img]: https://img.shields.io/npm/v/@nexed/core
+[npm-url]: https://npmx.dev/package/@nexed/core
+[ci-img]: https://github.com/kekkon-nexus/nexed/actions/workflows/ci.yaml/badge.svg
+[ci-url]: https://github.com/kekkon-nexus/nexed/actions/workflows/ci.yaml
+[license-img]: https://img.shields.io/github/license/kekkon-nexus/nexed
