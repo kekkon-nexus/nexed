@@ -1,0 +1,20 @@
+import { $, argv } from "bun";
+
+const input = argv[2];
+if (!input) {
+	throw new Error("usage: bun run bump <version|major|minor|patch>");
+}
+
+const status = await $`git status --porcelain`.text();
+if (status.trim()) {
+	throw new Error("working directory not clean");
+}
+
+const root = await $`bun pm version ${input} --no-git-tag-version`.text();
+const version = root.trimEnd().slice(1); // remove leading v and trailing newlines
+
+await $`bun pm pkg set version=${version} --cwd packages/core`;
+await $`bun pm pkg set version=${version} --cwd packages/studio`;
+await $`bun install --ignore-scripts`;
+await $`git commit -am ${`build(release): ${version}`}`;
+await $`git tag -m ${`build(release): ${version}`} v${version}`;
