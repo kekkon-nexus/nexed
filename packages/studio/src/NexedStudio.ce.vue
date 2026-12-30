@@ -518,7 +518,7 @@ onUnmounted(() => {
 	position: fixed;
 	inset-block-end: 1rem;
 	inset-inline-start: 1rem;
-	z-index: 2147483000;
+	z-index: calc(infinity);
 	display: inline-flex;
 	align-items: center;
 	gap: 0.375rem;
@@ -556,7 +556,7 @@ onUnmounted(() => {
 	inset-inline-start: 0;
 	inline-size: 27.5rem;
 	max-inline-size: 100vw;
-	z-index: 2147483000;
+	z-index: calc(infinity);
 	display: flex;
 	flex-direction: column;
 	background: var(--_nx-bg);
@@ -931,7 +931,7 @@ onUnmounted(() => {
 	border: 0;
 	background: transparent;
 	overflow: visible;
-	z-index: 2147483001;
+	z-index: calc(infinity);
 }
 
 .nx-wysiwyg-toolbar {
