@@ -1,6 +1,7 @@
 # @nexed/studio
 
 [![@nexed/studio][npm-img]][npm-url]
+[![Node.js][node-img]][node-url]
 [![CI][ci-img]][ci-url]
 [![License][license-img]](../../LICENSE)
 
@@ -55,6 +56,8 @@ See the [root README](../../README.md) for schema field mappings, live editing s
 
 [npm-img]: https://img.shields.io/npm/v/@nexed/studio
 [npm-url]: https://npmx.dev/package/@nexed/studio
+[node-img]: https://img.shields.io/node/v/@nexed/studio
+[node-url]: https://nodejs.org/
 [ci-img]: https://github.com/kekkon-nexus/nexed/actions/workflows/ci.yaml/badge.svg
 [ci-url]: https://github.com/kekkon-nexus/nexed/actions/workflows/ci.yaml
 [license-img]: https://img.shields.io/github/license/kekkon-nexus/nexed

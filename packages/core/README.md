@@ -1,6 +1,7 @@
 # @nexed/core
 
 [![@nexed/core][npm-img]][npm-url]
+[![Node.js][node-img]][node-url]
 [![CI][ci-img]][ci-url]
 [![License][license-img]](../../LICENSE)
 
@@ -30,6 +31,8 @@ Most users only need [`@nexed/studio`](../studio) instead of installing this dir
 
 [npm-img]: https://img.shields.io/npm/v/@nexed/core
 [npm-url]: https://npmx.dev/package/@nexed/core
+[node-img]: https://img.shields.io/node/v/@nexed/core
+[node-url]: https://nodejs.org/
 [ci-img]: https://github.com/kekkon-nexus/nexed/actions/workflows/ci.yaml/badge.svg
 [ci-url]: https://github.com/kekkon-nexus/nexed/actions/workflows/ci.yaml
 [license-img]: https://img.shields.io/github/license/kekkon-nexus/nexed

@@ -2,6 +2,7 @@
 
 [![@nexed/studio][studio-npm-img]][studio-npm-url]
 [![@nexed/core][core-npm-img]][core-npm-url]
+[![Node.js][node-img]][node-url]
 [![CI][ci-img]][ci-url]
 [![License][license-img]](./LICENSE)
 
@@ -124,6 +125,8 @@ bun run pack:tgz:all
 [studio-npm-url]: https://npmx.dev/package/@nexed/studio
 [core-npm-img]: https://img.shields.io/npm/v/@nexed/core?label=%40nexed%2Fcore
 [core-npm-url]: https://npmx.dev/package/@nexed/core
+[node-img]: https://img.shields.io/node/v/@nexed/studio
+[node-url]: https://nodejs.org/
 [ci-img]: https://github.com/kekkon-nexus/nexed/actions/workflows/ci.yaml/badge.svg
 [ci-url]: https://github.com/kekkon-nexus/nexed/actions/workflows/ci.yaml
 [license-img]: https://img.shields.io/github/license/kekkon-nexus/nexed
