@@ -8,15 +8,23 @@ import {
 import {
 	comarkChildrenToProseMirrorDoc,
 	comarkSchema,
+	createLinkTransaction,
 	deleteComarkBlock,
 	domToComarkChildren,
-	getNodeChildren,
+	extractEditableChildren,
+	getActiveLinkHref,
+	getNodeTag,
+	isEditableBlockTag,
+	isEditableComarkBlock,
 	isMarkActive,
+	mergeComarkBlockWithPrevious,
 	resolveBlockFromTarget,
+	splitComarkBlockFromProseMirror,
 	updateComarkBlockFromProseMirror,
 	type ComarkMarkName,
 	type ComarkTree,
 	type DraftStore,
+	type EditableBlockTag,
 	type StudioHost,
 } from "@nexed/core";
 import { baseKeymap, toggleMark } from "prosemirror-commands";
@@ -30,6 +38,7 @@ export interface ActiveBlockEdit {
 	fsPath: string;
 	contentId: string;
 	index: number;
+	tag: EditableBlockTag;
 	element: HTMLElement;
 	editorHost: HTMLElement;
 }
@@ -38,6 +47,7 @@ export interface ActiveMarkStates {
 	strong: boolean;
 	em: boolean;
 	code: boolean;
+	link: boolean;
 }
 
 export interface ToolbarPosition {
@@ -47,11 +57,15 @@ export interface ToolbarPosition {
 
 export interface LiveWysiwygControls {
 	activeEdit: Ref<ActiveBlockEdit | undefined>;
+	activeBlockTag: Ref<EditableBlockTag>;
 	activeMarks: Ref<ActiveMarkStates>;
+	activeLinkHref: Ref<string>;
 	toolbarPosition: Ref<ToolbarPosition>;
 	commitActiveEdit: () => Promise<void>;
 	cancelActiveEdit: () => void;
 	removeActiveBlock: () => Promise<void>;
+	setBlockTag: (tag: EditableBlockTag) => void;
+	setLink: (href: string) => boolean;
 	toggleFormat: (
 		markName: Extract<ComarkMarkName, "strong" | "em" | "code">,
 	) => void;
@@ -120,11 +134,14 @@ export function useLiveWysiwyg(
 	onSelectDocument: (fsPath: string) => void,
 ): LiveWysiwygControls {
 	const activeEdit = ref<ActiveBlockEdit | undefined>();
+	const activeBlockTag = ref<EditableBlockTag>("p");
 	const activeMarks = ref<ActiveMarkStates>({
 		strong: false,
 		em: false,
 		code: false,
+		link: false,
 	});
+	const activeLinkHref = ref("");
 	const toolbarPosition = ref<ToolbarPosition>({ x: 8, y: 8 });
 
 	let view: EditorView | undefined;
@@ -135,7 +152,9 @@ export function useLiveWysiwyg(
 			strong: isMarkActive(state, "strong"),
 			em: isMarkActive(state, "em"),
 			code: isMarkActive(state, "code"),
+			link: isMarkActive(state, "link"),
 		};
+		activeLinkHref.value = getActiveLinkHref(state);
 	}
 
 	function stopPositioning(): void {
@@ -182,7 +201,14 @@ export function useLiveWysiwyg(
 			current.element.hidden = false;
 		}
 		activeEdit.value = undefined;
-		activeMarks.value = { strong: false, em: false, code: false };
+		activeBlockTag.value = "p";
+		activeMarks.value = {
+			strong: false,
+			em: false,
+			code: false,
+			link: false,
+		};
+		activeLinkHref.value = "";
 	}
 
 	async function commitActiveEdit(): Promise<void> {
@@ -193,6 +219,7 @@ export function useLiveWysiwyg(
 			return;
 		}
 		const { fsPath, index } = current;
+		const nextTag = activeBlockTag.value;
 		teardownEditor();
 
 		const doc = await host.document.db.get(fsPath);
@@ -203,7 +230,54 @@ export function useLiveWysiwyg(
 			doc.body as ComarkTree,
 			index,
 			pmDoc,
+			nextTag,
 		);
+		await draftStore.updateDocument(fsPath, { ...doc, body: nextBody });
+	}
+
+	async function splitActiveBlock(): Promise<void> {
+		const current = activeEdit.value;
+		const state = view?.state;
+		if (!current || !state) {
+			return;
+		}
+		const { fsPath, index } = current;
+		const currentTag = activeBlockTag.value;
+		teardownEditor();
+
+		const doc = await host.document.db.get(fsPath);
+		if (!doc?.body || !("nodes" in doc.body)) {
+			return;
+		}
+		const nextBody = splitComarkBlockFromProseMirror(
+			doc.body as ComarkTree,
+			index,
+			state,
+			currentTag,
+		);
+		await draftStore.updateDocument(fsPath, { ...doc, body: nextBody });
+	}
+
+	async function mergeActiveBlockWithPrevious(): Promise<void> {
+		const current = activeEdit.value;
+		const pmDoc = view?.state.doc;
+		if (!current || !pmDoc) {
+			return;
+		}
+		const { fsPath, index } = current;
+		const doc = await host.document.db.get(fsPath);
+		if (!doc?.body || !("nodes" in doc.body)) {
+			return;
+		}
+		const nextBody = mergeComarkBlockWithPrevious(
+			doc.body as ComarkTree,
+			index,
+			pmDoc,
+		);
+		if (!nextBody) {
+			return;
+		}
+		teardownEditor();
 		await draftStore.updateDocument(fsPath, { ...doc, body: nextBody });
 	}
 
@@ -225,6 +299,26 @@ export function useLiveWysiwyg(
 		}
 		const nextBody = deleteComarkBlock(doc.body as ComarkTree, index);
 		await draftStore.updateDocument(fsPath, { ...doc, body: nextBody });
+	}
+
+	function setBlockTag(tag: EditableBlockTag): void {
+		activeBlockTag.value = tag;
+		if (activeEdit.value) {
+			activeEdit.value = { ...activeEdit.value, tag };
+		}
+	}
+
+	function setLink(href: string): boolean {
+		if (!view) {
+			return false;
+		}
+		const tr = createLinkTransaction(view.state, href);
+		if (!tr) {
+			return false;
+		}
+		view.dispatch(tr);
+		view.focus();
+		return true;
 	}
 
 	function toggleFormat(
@@ -312,15 +406,28 @@ export function useLiveWysiwyg(
 				? (dbDoc.body as ComarkTree)
 				: undefined;
 		const comarkNode = comarkTree?.nodes[resolved.index];
+
+		// Never mount ProseMirror over custom MDC / Comark component blocks.
+		if (comarkNode && !isEditableComarkBlock(comarkNode)) {
+			return;
+		}
+
+		const rawTag = comarkNode
+			? getNodeTag(comarkNode)
+			: resolved.blockElement.tagName.toLowerCase();
+		const blockTag: EditableBlockTag = isEditableBlockTag(rawTag)
+			? rawTag
+			: "p";
+
 		const initialChildren = comarkNode
-			? getNodeChildren(comarkNode)
+			? extractEditableChildren(comarkNode)
 			: domToComarkChildren(resolved.blockElement);
 
 		event.preventDefault();
 		onSelectDocument(fsPath);
 
 		const editorHost = document.createElement(
-			resolved.blockElement.tagName.toLowerCase(),
+			blockTag === "ul" || blockTag === "ol" ? "div" : blockTag,
 		);
 		editorHost.className = resolved.blockElement.className;
 		editorHost.setAttribute("data-nexed-editing", "true");
@@ -330,6 +437,7 @@ export function useLiveWysiwyg(
 		const strongMark = comarkSchema.marks["strong"];
 		const emMark = comarkSchema.marks["em"];
 		const codeMark = comarkSchema.marks["code"];
+		const hardBreak = comarkSchema.nodes["hard_break"];
 
 		const state = EditorState.create({
 			doc: comarkChildrenToProseMirrorDoc(initialChildren),
@@ -342,6 +450,46 @@ export function useLiveWysiwyg(
 					...(strongMark ? { "Mod-b": toggleMark(strongMark) } : {}),
 					...(emMark ? { "Mod-i": toggleMark(emMark) } : {}),
 					...(codeMark ? { "Mod-e": toggleMark(codeMark) } : {}),
+					"Shift-Enter": (pmState, dispatch) => {
+						if (!hardBreak || !dispatch) {
+							return false;
+						}
+						dispatch(
+							pmState.tr
+								.replaceSelectionWith(hardBreak.create())
+								.scrollIntoView(),
+						);
+						return true;
+					},
+					"Enter": (pmState, dispatch) => {
+						if (
+							activeBlockTag.value === "ul" ||
+							activeBlockTag.value === "ol"
+						) {
+							if (!hardBreak || !dispatch) {
+								return false;
+							}
+							dispatch(
+								pmState.tr
+									.replaceSelectionWith(hardBreak.create())
+									.scrollIntoView(),
+							);
+							return true;
+						}
+						splitActiveBlock().catch(() => {});
+						return true;
+					},
+					"Backspace": (pmState) => {
+						if (
+							pmState.selection.empty &&
+							pmState.selection.from === 0 &&
+							(activeEdit.value?.index ?? 0) > 0
+						) {
+							mergeActiveBlockWithPrevious().catch(() => {});
+							return true;
+						}
+						return false;
+					},
 					"Escape": () => {
 						commitActiveEdit().catch(() => {});
 						return true;
@@ -364,10 +512,12 @@ export function useLiveWysiwyg(
 		});
 
 		syncActiveMarks(state);
+		activeBlockTag.value = blockTag;
 		activeEdit.value = {
 			fsPath,
 			contentId,
 			index: resolved.index,
+			tag: blockTag,
 			element: resolved.blockElement,
 			editorHost,
 		};
@@ -411,11 +561,15 @@ export function useLiveWysiwyg(
 
 	return {
 		activeEdit,
+		activeBlockTag,
 		activeMarks,
+		activeLinkHref,
 		toolbarPosition,
 		commitActiveEdit,
 		cancelActiveEdit,
 		removeActiveBlock,
+		setBlockTag,
+		setLink,
 		toggleFormat,
 		undoEdit,
 		redoEdit,

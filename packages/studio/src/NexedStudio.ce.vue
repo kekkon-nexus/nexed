@@ -8,6 +8,7 @@ import {
 	type DatabaseItem,
 	type DocumentTreeNode as TreeNodeData,
 	type DraftEntry,
+	type EditableBlockTag,
 	type SchemaField,
 } from "@nexed/core";
 import {
@@ -156,15 +157,65 @@ async function handleRevertAll(): Promise<void> {
 
 const {
 	activeEdit,
+	activeBlockTag,
 	activeMarks,
+	activeLinkHref,
 	toolbarPosition,
 	commitActiveEdit,
 	removeActiveBlock,
+	setBlockTag,
+	setLink,
 	toggleFormat,
 	undoEdit,
 	redoEdit,
 } = useLiveWysiwyg(host, draftStore, liveEdit, toolbarRef, (fsPath) => {
 	selectDocument(fsPath).catch(() => {});
+});
+
+const BLOCK_TYPE_OPTIONS: { value: EditableBlockTag; label: string }[] = [
+	{ value: "p", label: "Paragraph" },
+	{ value: "h1", label: "Heading 1" },
+	{ value: "h2", label: "Heading 2" },
+	{ value: "h3", label: "Heading 3" },
+	{ value: "h4", label: "Heading 4" },
+	{ value: "h5", label: "Heading 5" },
+	{ value: "h6", label: "Heading 6" },
+	{ value: "ul", label: "Bullet list" },
+	{ value: "ol", label: "Ordered list" },
+	{ value: "blockquote", label: "Quote" },
+];
+
+const linkEditorOpen = ref(false);
+const linkDraft = ref("");
+
+function onBlockTypeChange(event: Event): void {
+	const select = event.target as HTMLSelectElement;
+	setBlockTag(select.value as EditableBlockTag);
+}
+
+function toggleLinkEditor(): void {
+	linkEditorOpen.value = !linkEditorOpen.value;
+	if (linkEditorOpen.value) {
+		linkDraft.value = activeLinkHref.value;
+	}
+}
+
+function applyLink(): void {
+	if (setLink(linkDraft.value)) {
+		linkEditorOpen.value = false;
+	}
+}
+
+function clearLink(): void {
+	setLink("");
+	linkDraft.value = "";
+	linkEditorOpen.value = false;
+}
+
+watch(activeEdit, (edit) => {
+	if (!edit) {
+		linkEditorOpen.value = false;
+	}
 });
 
 const activeMarkValues = computed<("strong" | "em" | "code")[]>(() => {
@@ -422,6 +473,24 @@ onUnmounted(() => {
 				aria-label="Text formatting"
 				class="nx-wysiwyg-toolbar"
 			>
+				<select
+					class="nx-toolbar-select"
+					aria-label="Block type"
+					:value="activeBlockTag"
+					@change="onBlockTypeChange"
+					@mousedown.stop
+				>
+					<option
+						v-for="opt in BLOCK_TYPE_OPTIONS"
+						:key="opt.value"
+						:value="opt.value"
+					>
+						{{ opt.label }}
+					</option>
+				</select>
+
+				<ToolbarSeparator class="nx-toolbar-sep" />
+
 				<ToolbarToggleGroup
 					type="multiple"
 					aria-label="Inline marks"
@@ -457,6 +526,16 @@ onUnmounted(() => {
 					</ToolbarToggleItem>
 				</ToolbarToggleGroup>
 
+				<ToolbarButton
+					class="nx-btn nx-btn-xs"
+					:aria-pressed="activeMarks.link || linkEditorOpen"
+					aria-label="Edit link"
+					title="Link"
+					@click="toggleLinkEditor"
+				>
+					Link
+				</ToolbarButton>
+
 				<ToolbarSeparator class="nx-toolbar-sep" />
 
 				<ToolbarButton
@@ -491,6 +570,35 @@ onUnmounted(() => {
 					Delete
 				</ToolbarButton>
 			</ToolbarRoot>
+
+			<form
+				v-if="linkEditorOpen"
+				class="nx-link-editor"
+				@mousedown.stop
+				@submit.prevent="applyLink"
+			>
+				<input
+					v-model="linkDraft"
+					type="url"
+					class="nx-input nx-input-xs"
+					placeholder="https://example.com or /path"
+					aria-label="Link URL"
+				/>
+				<button
+					type="submit"
+					class="nx-btn nx-btn-xs nx-btn-primary"
+				>
+					Apply
+				</button>
+				<button
+					v-if="activeMarks.link"
+					type="button"
+					class="nx-btn nx-btn-xs nx-btn-danger"
+					@click="clearLink"
+				>
+					Unlink
+				</button>
+			</form>
 		</div>
 	</div>
 </template>
@@ -969,6 +1077,35 @@ onUnmounted(() => {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25rem;
+}
+
+.nx-toolbar-select {
+	padding-block: 0.125rem;
+	padding-inline: 0.375rem;
+	border: 1px solid var(--_nx-border);
+	border-radius: 0.25rem;
+	background: var(--_nx-bg);
+	color: var(--_nx-fg);
+	font: inherit;
+	font-size: 0.6875rem;
+}
+
+.nx-link-editor {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	margin-block-start: 0.25rem;
+	padding: 0.375rem;
+	border: 1px solid var(--_nx-border);
+	border-radius: 0.5rem;
+	background: var(--_nx-bg);
+	box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.2);
+}
+
+.nx-input-xs {
+	padding-block: 0.1875rem;
+	padding-inline: 0.375rem;
+	font-size: 0.75rem;
 }
 
 .nx-toolbar-sep {
