@@ -27,6 +27,7 @@ export {
 	type DatabaseItem,
 	type EditorFieldMeta,
 	type JsonSchemaProperty,
+	type MediaItem,
 	type Repository,
 	type RouteLocationLike,
 	type StudioHost,

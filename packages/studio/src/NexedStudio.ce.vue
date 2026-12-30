@@ -971,6 +971,147 @@ onUnmounted(() => {
 	gap: 0.25rem;
 }
 
+.nx-media-input-row {
+	display: flex;
+	gap: 0.375rem;
+	align-items: center;
+}
+
+.nx-dialog-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: calc(infinity);
+	background: rgb(0 0 0 / 0.45);
+}
+
+.nx-dialog-content {
+	position: fixed;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	translate: -50% -50%;
+	z-index: calc(infinity);
+	inline-size: min(28rem, calc(100vw - 2rem));
+	max-block-size: calc(100vh - 3rem);
+	display: flex;
+	flex-direction: column;
+	padding: 1rem;
+	border: 1px solid var(--_nx-border);
+	border-radius: 0.5rem;
+	background: var(--_nx-bg);
+	color: var(--_nx-fg);
+	box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.28);
+}
+
+.nx-dialog-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.5rem;
+	margin-block-end: 0.75rem;
+}
+
+.nx-dialog-title {
+	margin: 0 0 0.25rem;
+	font-size: 0.9375rem;
+	font-weight: 600;
+}
+
+.nx-dialog-desc {
+	margin: 0;
+	color: var(--_nx-fg-muted);
+	font-size: 0.75rem;
+}
+
+.nx-media-toolbar {
+	display: flex;
+	gap: 0.5rem;
+	align-items: center;
+	margin-block-end: 0.75rem;
+}
+
+.nx-upload-label {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.nx-sr-only {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.nx-media-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+	gap: 0.5rem;
+	overflow-y: auto;
+}
+
+.nx-media-card {
+	position: relative;
+	border: 1px solid var(--_nx-border);
+	border-radius: 0.375rem;
+	background: var(--_nx-bg-subtle);
+	overflow: hidden;
+}
+
+.nx-media-card.is-selected {
+	border-color: var(--_nx-accent);
+}
+
+.nx-media-select {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.25rem;
+	inline-size: 100%;
+	padding: 0.375rem;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.nx-media-thumb {
+	inline-size: 100%;
+	block-size: 4rem;
+	object-fit: cover;
+	border-radius: 0.25rem;
+}
+
+.nx-media-file-icon {
+	display: grid;
+	place-items: center;
+	inline-size: 100%;
+	block-size: 4rem;
+	border-radius: 0.25rem;
+	background: var(--_nx-bg);
+	color: var(--_nx-fg-muted);
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-transform: uppercase;
+}
+
+.nx-media-name {
+	inline-size: 100%;
+	font-size: 0.6875rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: center;
+}
+
+.nx-media-delete {
+	position: absolute;
+	inset-block-start: 0.25rem;
+	inset-inline-end: 0.25rem;
+}
+
 .nx-toolbar-sep {
 	inline-size: 0;
 	block-size: 1rem;

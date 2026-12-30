@@ -68,6 +68,16 @@ export interface DatabaseItem {
 	[key: string]: unknown;
 }
 
+export interface MediaItem {
+	id: string;
+	fsPath: string;
+	path?: string;
+	stem?: string;
+	extension?: string;
+	raw?: string;
+	[key: string]: unknown;
+}
+
 export interface StudioUser {
 	providerId?: string;
 	accessToken: string;
@@ -168,6 +178,12 @@ export interface StudioHost {
 			) => Promise<DatabaseItem | null>;
 			contentFromDocument: (document: DatabaseItem) => Promise<string | null>;
 		};
+	};
+	media?: {
+		get: (fsPath: string) => Promise<MediaItem | undefined>;
+		list: () => Promise<MediaItem[]>;
+		upsert: (fsPath: string, media: MediaItem) => Promise<void>;
+		delete: (fsPath: string) => Promise<void>;
 	};
 	collection: {
 		getByFsPath: (fsPath: string) => CollectionInfo | undefined;
