@@ -13,7 +13,7 @@ Core host bridge, JSON Schema parser, Comark/ProseMirror mapper, draft store, an
 ## Install
 
 ```sh
-bun add @nexed/core
+npm install @nexed/core # or pnpm, yarn, bun, etc.
 ```
 
 Most users only need [`@nexed/studio`](../studio) instead of installing this directly.

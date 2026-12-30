@@ -27,13 +27,7 @@ A drop-in replacement for Nuxt Studio's client app (`<nuxt-studio>`). Not a fork
 ## Install
 
 ```sh
-bun add @nexed/studio
-```
-
-Or with npm:
-
-```sh
-npm install @nexed/studio
+npm install @nexed/studio # or pnpm, yarn, bun, etc.
 ```
 
 Tested against `nuxt-studio` `1.8.2` and `@nuxt/content` `3.17.1`. Requires Vue `>=3.5` and Node `>=24.14`.
