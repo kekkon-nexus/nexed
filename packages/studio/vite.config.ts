@@ -49,15 +49,6 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
 		},
 		sourcemap: true,
 		clean: true,
-		deps: {
-			neverBundle: [
-				"vue",
-				"@nexed/core",
-				"@floating-ui/dom",
-				"reka-ui",
-				/^prosemirror-/u,
-			],
-		},
 		plugins: [
 			{
 				name: "studio-ce-inline-styles",
